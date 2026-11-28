@@ -1,5 +1,10 @@
 package argparse
 
+import (
+	"cmp"
+	"slices"
+)
+
 // VarArgByName returns the variadic parameters for the argument named arg.
 // It panics if arg is not defined or is not the last argument.
 func (p *Parser) VarArgByName(arg string) []string {
@@ -159,3 +164,25 @@ func (p *Parser) GetOptions(flag string) map[string]any {
 }
 
 // TODO: SetDefaults
+
+func (p *Parser) CheckFlagConflicts(pairs [][2]string) (ok bool, flag1, flag2 string) {
+	if len(pairs) == 0 {
+		return true, "", ""
+	}
+	var used [][2]string
+	for _, conflict := range pairs {
+		if p.Flag(conflict[0]).Set && p.Flag(conflict[1]).Set {
+			used = append(used, conflict)
+		}
+	}
+	if len(used) == 0 {
+		return true, "", ""
+	}
+	slices.SortFunc(used, func(c1, c2 [2]string) int {
+		return cmp.Or(
+			p.Flag(c1[0]).Index-p.Flag(c2[0]).Index,
+			p.Flag(c1[1]).Index-p.Flag(c2[1]).Index,
+		)
+	})
+	return false, used[0][0], used[1][1]
+}
