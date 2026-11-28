@@ -1,5 +1,7 @@
 package klarlint
 
+import "github.com/klarlanguage/klar/pkg/klon"
+
 type File struct {
 	*Config        // Global configuration
 	Configurations []*Config
@@ -32,11 +34,16 @@ type Config struct {
 	// diagnostics will have automatic fixes, and only fixes that don't change your
 	// code's behaviour will be applied.
 	AutoFix bool
+
+	// Whether rules and settings that apply to these files from parent `klar.lint`
+	// configurations should be enabled. Settings in this configuration will
+	// still take priority.
+	InheritRules bool
 }
 
 type RuleSetting struct {
 	Level   DiagnosticLevel `options:"DiagnosticLevel"`
-	Options map[string]any  // TODO: Use some equivalent to jsontext.Value
+	Options klon.RawValue
 }
 
 type DiagnosticLevel int

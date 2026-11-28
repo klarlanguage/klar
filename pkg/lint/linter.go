@@ -11,6 +11,7 @@ type Linter struct {
 	// Settings for the linter and/or rules, or nil if neither accept settings
 	Settings func() *LinterSettings
 
+	// An error should only be returned for fatal errors
 	Run func(lc *LinterContext, opts *LinterSettings) error
 
 	// TODO: Linter dependencies (need to run before this) and option to allow running

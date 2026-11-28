@@ -11,43 +11,50 @@ type Module = build.Module
 type Runner struct {
 	Diagnostics chan *Diagnostic
 	Modules     []*Module
-	Configs     []*klarlint.Config
-	Linters     []*Linter // All linters needed
+	FS          build.CompilerFS
 }
 
-func NewRunner(mods []*Module, conf *klarlint.File, linters ...*Linter) *Runner {
-	r := &Runner{
+func NewRunner(mods []*Module) *Runner {
+	return &Runner{
 		Diagnostics: make(chan *Diagnostic),
 		Modules:     mods,
-		Linters:     linters,
+		FS:          build.SystemFS,
 	}
-	switch {
-	case conf == nil:
-	case conf.Config != nil:
-		r.Configs = []*klarlint.Config{conf.Config}
-	default:
-		r.Configs = conf.Configurations
-	}
-	return r
 }
 
 type LinterContext struct {
-	Diagnostics chan *Diagnostic
-	rules       map[Rule]klarlint.DiagnosticLevel
 	*Module
+	runner       *Runner
+	GetRuleLevel func(Rule) klarlint.DiagnosticLevel
+}
+
+func (r *Runner) NewLinterContext(
+	mod *Module, getRuleLevel func(Rule) klarlint.DiagnosticLevel,
+) *LinterContext {
+	return &LinterContext{runner: r, GetRuleLevel: getRuleLevel, Module: mod}
 }
 
 func (lc *LinterContext) RuleEnabled(r Rule) bool {
-	return lc.rules[r] != klarlint.SuppressLevel
+	return lc.GetRuleLevel(r) != klarlint.SuppressLevel
 }
 
 func (lc *LinterContext) Report(d *Diagnostic) {
-	lc.Diagnostics <- d
+	lc.runner.Diagnostics <- d
 }
 
-func (r *Runner) AddLinters(linters ...*Linter) {
-	r.Linters = append(r.Linters, linters...)
+func (lc *LinterContext) Reset() {
+	lc.runner = nil
+	lc.GetRuleLevel = nil
+	lc.Module = nil
 }
 
-func (r *Runner) Run() {
+func (lc *LinterContext) FS() build.CompilerFS { return lc.runner.FS }
+
+func (lc *LinterContext) LookupModule(path string) *Module {
+	for _, mod := range lc.runner.Modules {
+		if mod.Path == path {
+			return mod
+		}
+	}
+	return nil
 }

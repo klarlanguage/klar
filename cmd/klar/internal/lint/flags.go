@@ -19,6 +19,7 @@ var Flags = argparse.NewParser("[inputs...]").
 	BoolFlag("compact", "Only show diagnostic messages, without code snippets", false).
 	StringFlag("config", "Path to 'klar.lint' config ('-' for standard input)", "path", "", "c").
 	BoolFlag("verbose", "Enable verbose logging", false, "v").
+	BoolFlag("quiet", "Don't report anything; only exit with code 1 on error", false, "q").
 	ListFlag("error", "Display some diagnostics as errors", "rule", nil, "E").
 	ListFlag("warn", "Display some diagnostics as warnings", "rule", nil, "W").
 	BoolFlag("list", "List the enabled linters and available rules (instead of running)", false).
