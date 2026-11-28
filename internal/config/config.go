@@ -20,15 +20,13 @@ func ReadFromFile[T any](path string, config *T, ctx *klon.Context) (warn []*klo
 
 	if ctx == nil {
 		ctx = klon.NewContext()
-	} else {
-		ctx.Warnings = ctx.Warnings[:0] // Clear previous warnings
 	}
 	ctx.SetWarningKinds(klonerrs.ErrFieldNotFound)
 
-	if err = ctx.UnmarshallRead(fr, config, DefaultKlonFlags); err != nil {
-		return ctx.Warnings, err
-	}
-	return ctx.Warnings, nil
+	err = ctx.UnmarshallRead(fr, config, DefaultKlonFlags)
+	warn = ctx.Warnings
+	ctx.Warnings = ctx.Warnings[:0] // Clear warnings for next time
+	return warn, err
 }
 
 const KlonIndentSize = 4
