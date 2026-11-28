@@ -109,7 +109,7 @@ func LintModules(mods []*build.Module) (chan *lint.Diagnostic, chan modulePather
 			return ruleOpts[r].Level
 		})
 		for l, linterOpt := range linters {
-			// If the level for a linter is overriden, set all rules to that level
+			// If the level for a linter is overridden, set all rules to that level
 			switch linterOpt.Level {
 			case klarlint.DefaultLevel:
 			case klarlint.SuppressLevel:

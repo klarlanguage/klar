@@ -29,7 +29,7 @@ linters:
         - stdversion
     exhaustive:
       default-signifies-exhaustive: true
-      ignore-enum-types: "\\bTokenType\\b"
+      ignore-types: ["\\bTokenType\\b"]
     gosec:
       severity: low
       confidence: low

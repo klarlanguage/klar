@@ -26,6 +26,8 @@ func WriteModule(mod *jsir.Module, wr io.Writer, indent int) error {
 
 type writeError struct{ error }
 
+var _ error = *new(writeError)
+
 func (w *Writer) WriteNode(node any) (err error) {
 	defer func() {
 		switch r := recover().(type) {

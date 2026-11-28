@@ -131,7 +131,7 @@ func (g *Generator) convertStatement(stmt ast.Statement, b *block) (res jsir.Sta
 		// statements could be added only during the bundling phase.
 		// Anyways, a few things to note about converting Klar imports to JS:
 		// - When generating .dts files, only import modules used for types
-		// - Differenciate between project modules and NPM/Node modules
+		// - Differentiate between project modules and NPM/Node modules
 	}
 	return &jsir.FunctionDeclaration{Name: randomName(6), Body: &jsir.Block{}}
 }

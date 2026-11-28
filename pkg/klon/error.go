@@ -13,6 +13,8 @@ import (
 // readError is panicked when an error occurs while reading from the input.
 type readError struct{ Err error }
 
+var _ error = *new(readError)
+
 func (err readError) Error() string {
 	return "error while parsing: " + err.Err.Error()
 }

@@ -240,7 +240,7 @@ func (c *Checker) validateExprLocation(expr ast.Expression, e *Expr) (ok bool) {
 	// They are allowed in single-file modules (TODO: the statements should
 	// probably be included as top-level code)
 	// TODO: Initializers, but only builtin ones, should still be allowed
-	if _, ok := expr.(*ast.CallExpression); ok {
+	if _, ok2 := expr.(*ast.CallExpression); ok2 {
 		if e.stmtCtx == nil && !c.Module.Flags.Has(SingleFileModule) {
 			err := klarerrs.Node(klarerrs.ErrTopLevelCall, expr)
 			err.Label = "Can't call a function here"
