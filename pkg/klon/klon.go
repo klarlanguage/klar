@@ -230,3 +230,27 @@ func Quote(b []byte) []byte {
 	}
 	return res
 }
+
+// A RawValue represents a raw Klon value. It can be used to delay the decoding
+// of Klon objects. It is analogous to [encoding/json/jsontext.Value].
+//
+// A RawValue can be decoded later by calling [RawValue.ToDocument]
+// and passing the result to [UnmarshallDocument].
+type RawValue struct {
+	node ast.Value
+	// The node may include variable references, so all of the original
+	// document's variables are included
+	vars map[string]ast.Value
+}
+
+func (rv RawValue) IsZero() bool { return rv.node == nil }
+
+// ToDocument returns a [ast.Document] that can be passed to [UnmarshallDocument]
+// for decoding rv.
+func (rv RawValue) ToDocument() *ast.Document {
+	node := rv.node
+	if node == nil {
+		node = &ast.None{}
+	}
+	return &ast.Document{Range: node.Pos(), Body: node, Variables: rv.vars}
+}
