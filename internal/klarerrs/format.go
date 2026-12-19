@@ -104,7 +104,10 @@ func WithA(str string) string {
 // Format returns code as a camelCase string.
 func (c Code) Format() string {
 	str := c.String()
-	str = strings.TrimPrefix(str, "Err")
+	str, ok := strings.CutPrefix(str, "Err")
+	if !ok {
+		str = strings.TrimPrefix(str, "Warn")
+	}
 	first := unicode.ToLower(rune(str[0]))
 	return string(first) + str[1:]
 }

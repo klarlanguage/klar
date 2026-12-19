@@ -9,6 +9,7 @@ import (
 )
 
 //go:generate go tool stringer -type=Code
+//go:generate sh -c "rm -f code_map.go && go run ./codemapgen && go fmt ./code_map.go > /dev/null"
 
 type Error struct {
 	Code  Code
