@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/klarlanguage/klar/internal/cli"
 	"github.com/klarlanguage/klar/internal/cli/ansi"
@@ -20,6 +21,8 @@ type createInfo struct {
 	pkgName     string
 	exec        bool // False if a library is being created
 	flags       flags
+
+	varReplacer *strings.Replacer
 }
 
 func Run(c *argparse.Parser) {
@@ -40,7 +43,10 @@ func Run(c *argparse.Parser) {
 	} else {
 		info = runWizard(c)
 	}
-	info.create()
+	create(&info)
+
+	// TODO: Show where to edit and a run command
+	ansi.TagPrintfln("<g!>Created a project at <c>%s</c>!</>", info.dir)
 }
 
 func runWizard(c *argparse.Parser) (info createInfo) {
@@ -110,6 +116,8 @@ func runWizard(c *argparse.Parser) (info createInfo) {
 	if form.Confirm("Initialize a Git repo?", true) {
 		info.flags |= initGitRepo
 	}
+
+	// TODO: License
 
 	return info
 }

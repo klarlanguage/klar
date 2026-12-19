@@ -11,7 +11,10 @@ var Flags = argparse.NewParser("[dir]").
 	BoolFlag("with-tests", "Add test templates to the project", true).
 	BoolFlag("with-klarbuild", "Add a 'klar.build' configuration for the project", false).
 	BoolFlag("git-init", "Initialize a new Git repository for the project", false).
-	BoolFlag("with-github-ci", "Create a GitHub Actions workflow to test and lint the project", false)
+	BoolFlag("with-github-ci", "Create a GitHub Actions workflow to test and lint the project", false).
+	BoolFlag("local-cache",
+		"Add a '.klar' folder to the project to store installed packages and cache", false,
+	)
 
 // TODO: Possibly add a --with-npm-package flag to create a package.json file for the
 // purpose of creating a JS library

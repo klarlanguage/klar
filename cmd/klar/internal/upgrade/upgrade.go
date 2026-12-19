@@ -11,7 +11,6 @@ package upgrade
 import (
 	"archive/zip"
 	"cmp"
-	"encoding/json/v2"
 	"fmt"
 	"io"
 	"net/http"
@@ -26,6 +25,7 @@ import (
 	"github.com/klarlanguage/klar/internal/cli"
 	"github.com/klarlanguage/klar/internal/cli/ansi"
 	"github.com/klarlanguage/klar/internal/module"
+	"github.com/klarlanguage/klar/internal/remote"
 	"github.com/klarlanguage/klar/internal/util"
 	klarver "github.com/klarlanguage/klar/internal/version"
 	"github.com/klarlanguage/klar/pkg/argparse"
@@ -170,15 +170,10 @@ const upgradeMessage = `<** g!>Welcome to <c>Klar build %s</c>!</> Upgraded in <
 <y>Release notes:</> <m>https://github.com/klarlanguage/klar/releases/tag/%s</m>
 <r>Report bugs:</> <m>%s</m>`
 
-func getLatestRelease() *githubRelease {
-	res, err := http.Get(ReleasesURL)
+func getLatestRelease() *remote.GitHubRelease {
+	releases, err := remote.FetchReleases("klarlanguage/klar")
 	if err != nil {
-		cli.Failure("Couldn't get Klar releases from GitHub:", err)
-	}
-	defer res.Body.Close()
-	var releases []*githubRelease
-	if err := json.UnmarshalRead(res.Body, &releases); err != nil {
-		cli.Failure("Couldn't decode Klar release list:", err)
+		cli.FailureError(err)
 	}
 
 	if len(releases) == 0 {
@@ -193,7 +188,7 @@ func getLatestRelease() *githubRelease {
 	return nil
 }
 
-func isNewer(rel *githubRelease) (newer bool, versionOrCommit string) {
+func isNewer(rel *remote.GitHubRelease) (newer bool, versionOrCommit string) {
 	var assetName string
 	var groups map[string]string
 	for _, a := range rel.Assets {
@@ -235,7 +230,7 @@ func isNewer(rel *githubRelease) (newer bool, versionOrCommit string) {
 // downloadBinaries downloads the zip archive containing the Klar and Glas
 // executables for the given release and appropriate platform/architecture
 // (based on the current). The zip archive is downloaded to dir/binaries.zip.
-func downloadBinaries(rel *githubRelease, dir string) (zipPath string) {
+func downloadBinaries(rel *remote.GitHubRelease, dir string) (zipPath string) {
 	// Convert current GOOS to the format used in release assets
 	// To be kept in sync with:
 	// - https://github.com/klarlanguage/klar/tree/main/install.sh (oses, arches)
@@ -255,7 +250,7 @@ func downloadBinaries(rel *githubRelease, dir string) (zipPath string) {
 		)
 	}
 
-	i := slices.IndexFunc(rel.Assets, func(a *githubAsset) bool {
+	i := slices.IndexFunc(rel.Assets, func(a *remote.GitHubReleaseAsset) bool {
 		groups := regexGroups(BinaryAssetRegex, a.Name)
 		return groups != nil && groups["os"] == osName && groups["arch"] == archName
 	})
@@ -289,8 +284,8 @@ func downloadBinaries(rel *githubRelease, dir string) (zipPath string) {
 	return zipPath
 }
 
-func downloadStdlib(rel *githubRelease, dir string) (stdlibPath string) {
-	i := slices.IndexFunc(rel.Assets, func(a *githubAsset) bool {
+func downloadStdlib(rel *remote.GitHubRelease, dir string) (stdlibPath string) {
+	i := slices.IndexFunc(rel.Assets, func(a *remote.GitHubReleaseAsset) bool {
 		return a.Name == "stdlib.zip"
 	})
 	if i == -1 {
@@ -449,27 +444,6 @@ func regexGroups(re *regexp.Regexp, s string) map[string]string {
 		res[name] = match
 	}
 	return res
-}
-
-// See https://api.github.com/repos/klarlanguage/klar/releases
-type githubRelease struct {
-	TagName     string         `json:"tag_name"`
-	Name        string         `json:"name"`
-	Body        string         `json:"body"`
-	Draft       bool           `json:"draft"`
-	PreRelease  bool           `json:"prerelease"`
-	PublishedAt time.Time      `json:"published_at"`
-	UpdatedAt   time.Time      `json:"updated_at"`
-	Assets      []*githubAsset `json:"assets"`
-}
-
-type githubAsset struct {
-	BrowserDownloadURL string `json:"browser_download_url"`
-	Name               string `json:"name"`
-	Label              string `json:"label"`
-	Digest             string `json:"digest"`
-	ContentType        string `json:"content_type"`
-	Size               int64  `json:"size"`
 }
 
 const LongDescription = `We frequently release updates to Klar to add new features, fix bugs, increase stability, and enhance security. 'klar upgrade' makes it easy to update your Klar installation to the latest version. Upgrading Klar doesn't delete your projects or installed packages, but cache from the previous version of Klar will be cleared.

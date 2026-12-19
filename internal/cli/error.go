@@ -134,3 +134,41 @@ func HandleSignalExit() {
 		panic(r)
 	}
 }
+
+type StyledError struct {
+	Message string
+	Tags    bool // Whether tags were used in the message
+}
+
+func (e *StyledError) Error() string {
+	if e.Tags {
+		ansi.Decolorize(e.Message)
+	}
+	// TODO: Remove ANSI escapes if tags aren't used
+	return e.Message
+}
+
+func (e *StyledError) ColoredError() string {
+	if e.Tags {
+		return ansi.Colorize(e.Message)
+	}
+	return e.Message
+}
+
+func NewStyledError(msg string, useTags bool) *StyledError {
+	return &StyledError{Message: msg, Tags: useTags}
+}
+
+func StyledErrorf(useTags bool, format string, v ...any) *StyledError {
+	return &StyledError{Message: fmt.Sprintf(format, v...), Tags: useTags}
+}
+
+func StyledErrorDetail(msg, detail string, useTags bool) *StyledError {
+	if useTags {
+		return &StyledError{
+			Message: fmt.Sprintf("<**>%s</**> %s", msg, detail),
+			Tags:    true,
+		}
+	}
+	return &StyledError{Message: ansi.Bold(msg) + " " + detail, Tags: false}
+}
