@@ -43,6 +43,8 @@ func Run(c *argparse.Parser) {
 	} else {
 		info = runWizard(c)
 	}
+	// TODO: Recognise creating subpackages in existing projects. In that case,
+	// don't ask to initialize a Git repo.
 	create(&info)
 
 	// TODO: Show where to edit and a run command

@@ -14,6 +14,7 @@ import (
 	"unicode"
 
 	"github.com/klarlanguage/klar/internal/cli"
+	"github.com/klarlanguage/klar/internal/cli/ansi"
 	"github.com/klarlanguage/klar/internal/module"
 	"github.com/klarlanguage/klar/internal/remote"
 	"golang.org/x/sync/errgroup"
@@ -198,6 +199,10 @@ func getTemplateRepo() (string, error) {
 }
 
 func downloadTemplateRepo(templatePath string) error {
+	ansi.TagPrintfln(
+		"<y>Downloading template from <g>https://github.com/%s</g>...</>",
+		TemplateRepoName,
+	)
 	f, err := os.CreateTemp("", "klar-package-template")
 	if err != nil {
 		return err
@@ -253,5 +258,8 @@ func downloadTemplateRepo(templatePath string) error {
 			return fmt.Errorf("failed to write to %s: %w", targetPath, err)
 		}
 	}
+
+	// TODO: Store a file in the template dir containing a revision hash
+	// for updating.
 	return nil
 }

@@ -155,6 +155,10 @@ func Run(c *argparse.Parser) {
 
 		// 6. Clear old cache, as the cache format in the new version may have changed
 		clean.ClearCache(true, true)
+
+		// TODO: Update components the CLI may have download, including:
+		// - The `klar new` template
+		// - The HTML with the documentation layout
 	}
 
 	fmt.Print(ansi.ClearLine)
