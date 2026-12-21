@@ -131,6 +131,7 @@ Additionally:
 - Low-effort or AI-generated PRs, issues, comments, or discussions will be closed quickly.
 - **PRs containing AI slop code can get you banned.** If you're have to question the code, it's probably slop.
 - AI-generated code will be judged to the same standards as code written by humans. Because many LLMs are paid and are able to generate more code, **higher standards may be expected for AI-generated code**.
+- **Commits cannot be coauthored by AI tools.** (such as @claude)
 - Violators may be banned from contributing in the Klar project at the discretion of the maintainers.
 
 ### Writing Code with AI
