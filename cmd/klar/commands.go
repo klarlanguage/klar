@@ -85,6 +85,7 @@ var Commands = map[string]*command.Command{
 		ShortDescription: "Format source code",
 		Run:              format.Run,
 		LongDescription:  format.LongDescription,
+		Flags:            format.Flags,
 	},
 	"lint": {
 		ShortDescription: "Check your code for correctness",
