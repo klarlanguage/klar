@@ -15,7 +15,7 @@ type File struct {
 	PostBuild []any
 
 	// Compiler warnings to hide during build.
-	SuppressWarnings []string
+	SuppressWarnings []string // We don't let user suppress all warnings using '*'
 	// Compiler warnings that should be shown as errors and fail the build.
 	// Use `*` to display all warnings as errors.
 	WarningsAsErrors []string

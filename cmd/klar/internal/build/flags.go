@@ -23,7 +23,12 @@ var Flags = argparse.NewParser("[inputs...]").
 		"Path to a 'klar.build' config file. By default, ones inside each input are used", "file", "", "c",
 	).
 	BoolFlag("copy-node-modules", "Whether to copy node_modules and package.json to the output directory", true).
-	BoolFlag("json-output", "Show logs and error messages in JSON format", false)
+	BoolFlag("json", "Show logs and build results in JSON format", false).
+	ListFlag("warnings-as-errors",
+		"Compiler warnings that should be shown as errors and fail the build ('*' for all warnings)",
+		"code", nil,
+	).
+	ListFlag("suppress-warnings", "Compiler warnings to hide during build", "code", nil)
 
 var jsFlags = []string{
 	"declaration", "minify", "inline-sourcemap", "sourcemap", "jsdoc",

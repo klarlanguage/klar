@@ -79,11 +79,11 @@ func (err *InterfaceError) PrettyError() (main, detail string) {
 	// Return strings with ANSI tags, not colorized yet.
 	switch err.Code {
 	case ErrModuleDescriptor:
-		return "Expected a module name after <c>'@'</c>", ""
+		return "I need the name of a module after <c>'@'</c>", " <d>(e.g. '@klar.cli')</d>"
 	case ErrNotAKlarFile:
 		ext := filepath.Ext(err.Value)[1:]
 		base := err.Value[:len(err.Value)-len(ext)]
-		return "<c>" + base + "<under>" + ext + "</under></c> isn't a Klar file", ""
+		return "<c>" + base + "<u>" + ext + "</u></c> isn't a Klar file", ""
 	case ErrIsADirectory:
 		return "", ""
 	case ErrTooManyErrors:

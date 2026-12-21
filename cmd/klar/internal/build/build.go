@@ -30,7 +30,7 @@ func Run(p *argparse.Parser) {
 	pc := build.NewProjectCompiler(c)
 
 	// 1. Logging
-	jsonOutput := p.Flag("json-output").Bool()
+	jsonOutput := p.Flag("json").Bool()
 	if err := build.SetLogger(c, p.Flag("verbose").Bool(), jsonOutput); err != nil {
 		cli.FailureError(err)
 	}
@@ -264,12 +264,18 @@ func ParseJSFlags(r *CLIFlags, kb *klarbuild.File, hasJSInput bool) (
 		}
 		switch setting {
 		case "declaration":
-			kb.JS.Declaration = v.Value.(bool)
+			kb.JS.Declaration = v.Bool()
+			overrides |= klarbuild.DeclarationOverriden
 		case "minify":
 			kb.JS.Minify = v.Bool()
+			overrides |= klarbuild.MinifyOverriden
 		case "inline-sourcemap":
+			if r.Flag("sourcemap").Set {
+				cli.Failure("Can't set both '--sourcemap' and '--inline-sourcemap'")
+			}
 			if v.Bool() {
 				kb.JS.Sourcemap = klarbuild.SourceMapInline
+				overrides |= klarbuild.SourcemapOverriden
 			}
 		case "sourcemap":
 			if v.Bool() {
@@ -277,16 +283,22 @@ func ParseJSFlags(r *CLIFlags, kb *klarbuild.File, hasJSInput bool) (
 			} else {
 				kb.JS.Sourcemap = klarbuild.SourceMapDisabled
 			}
+			overrides |= klarbuild.SourcemapOverriden
 		case "jsdoc":
 			kb.JS.JSDoc = v.Bool()
+			overrides |= klarbuild.JSDocOverriden
 		case "copy-node-modules":
 			kb.JS.CopyNodeModules = v.Bool()
+			overrides |= klarbuild.CopyNodeModulesOverriden
 		case "banner":
 			kb.JS.Banner = v.String()
+			overrides |= klarbuild.BannerOverriden
 		case "bundle":
 			kb.JS.Bundle = v.EnumValue().(klarbuild.BundleMode)
+			overrides |= klarbuild.BundleOverriden
 		case "declaration-path":
 			kb.JS.DeclarationPath = v.String()
+			overrides |= klarbuild.DeclarationPathOverriden
 		default:
 			panic("unhandled flag: " + setting)
 		}

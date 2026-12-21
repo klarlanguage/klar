@@ -68,7 +68,7 @@ type Overrides uint16
 const (
 	DeclarationOverriden Overrides = 1 << iota
 	DeclarationPathOverriden
-	Minify
+	MinifyOverriden
 	SourcemapOverriden
 	JSDocOverriden
 	CopyNodeModulesOverriden

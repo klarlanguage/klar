@@ -11,6 +11,7 @@ import (
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/config/glaspack"
 	"github.com/klarlanguage/klar/internal/module"
+	"github.com/klarlanguage/klar/internal/module/imports"
 )
 
 const sep = string(filepath.Separator)
@@ -25,17 +26,17 @@ const sep = string(filepath.Separator)
 func (c *Compiler) ResolveInput(s string) (i *Input, err error) {
 	switch {
 	case s == "-":
-		// Input is a file from stdin
-		// Don't use a manifest
+		// Input is a file from stdin. Don't use a manifest
 		return &Input{Kind: KindStdin}, nil
 	case s[0] == '@':
-		// If the input refers to a module import path (`@...`), use the manifest for the cwd
-		panic("module import paths are not supported yet")
+		return c.resolveModuleInput(s[1:])
 	}
 	s = c.Abs(s)
-	if info, err := c.FS.Stat(s); err != nil {
+	info, err := c.FS.Stat(s)
+	switch {
+	case err != nil:
 		return nil, &FilesystemError{"stat", s, err}
-	} else if info.IsDir() {
+	case info.IsDir():
 		// Ensure the user isn't passing the 'test' folder as an input outside of test mode
 		if c.Mode != ModeTest && info.Name() == module.TestDir {
 			return nil, &InterfaceError{Code: ErrTestInput, Value: s}
@@ -45,7 +46,7 @@ func (c *Compiler) ResolveInput(s string) (i *Input, err error) {
 		if module.IsPackage(s) {
 			i.Kind = KindPackage
 		}
-	} else {
+	default:
 		// File
 		if !module.IsKlarFile(s) {
 			return nil, &InterfaceError{Code: ErrNotAKlarFile, Value: s}
@@ -53,13 +54,13 @@ func (c *Compiler) ResolveInput(s string) (i *Input, err error) {
 		i = &Input{Path: s, Kind: KindFile}
 	}
 	// Resolve the manifest and get the PackageInfo
-	if i.Kind != KindStdin && i.Manifest == nil {
-		if err := c.ResolveInputManifest(i); err != nil {
-			return nil, err
-		}
+	if err := c.ResolveInputManifest(i); err != nil {
+		return nil, err
 	}
 	// Set the input's target
-	i.Targets = i.Manifest.Target
+	if i.Manifest != nil {
+		i.Targets = i.Manifest.Target
+	}
 	return i, nil
 }
 
@@ -99,15 +100,36 @@ func (c *Compiler) ResolveInputSubpackages(inp *Input) ([]*Input, error) {
 	return inps, nil
 }
 
+// TODO
+func (c *Compiler) resolveModuleInput(path string) (*Input, error) {
+	if path == "" { // '@'
+		return nil, &InterfaceError{Code: ErrModuleDescriptor}
+	}
+	importPath := imports.NewImportPath(path)
+	// If the input refers to a module import path (`@...`), use the manifest
+	// for the cwd. If the import path is stdlib, no manifest is needed
+	// (except for defining the target)
+	if importPath.IsStdlib() {
+	}
+	panic("module import paths are not supported yet")
+}
+
 // May not find a manifest (i.Manifest will be nil)
 func (c *Compiler) ResolveInputManifest(i *Input) error {
 	dir := i.Path
 	if i.Kind == KindFile {
 		dir = filepath.Dir(dir)
 	}
-	pi, err := c.resolveInputManifest(i, dir)
-	if err != nil {
+	pi, err := c.ResolvePackage(dir)
+	switch {
+	case err != nil:
 		return err
+	case pi != nil:
+	case i.Kind == KindFile:
+		// Single-file inputs don't have to have a manifest
+		return nil
+	case i.Kind == KindPackage, i.Kind == KindModule:
+		return &InterfaceError{Code: ErrNoManifest, Value: dir}
 	}
 	i.Manifest = pi.Manifest
 	i.PkgInfo = pi
@@ -166,12 +188,11 @@ func (i *Input) ResolveKlarBuild(c *Compiler) (path string) {
 // A map of file paths to manifests to their parsed manifests.
 var manifestCache map[string]*glaspack.Manifest
 
-// resolveInputManifest resolves the manifest located in dir and parses it.
+// ResolvePackage resolves the manifest for dir and parses it.
 // Any manifest from dir's package and project directory will be merged,
-// and those directories will also be returned.
-func (c *Compiler) resolveInputManifest(i *Input, dir string) (
-	pi *module.PackageInfo, err error,
-) {
+// and those directories will also be returned. If there are no manifests,
+// ResolvePackage returns (nil, nil).
+func (c *Compiler) ResolvePackage(dir string) (*module.PackageInfo, error) {
 	if manifestCache == nil {
 		manifestCache = make(map[string]*glaspack.Manifest)
 	}
@@ -211,13 +232,7 @@ func (c *Compiler) resolveInputManifest(i *Input, dir string) (
 	}
 
 	if pkgMan == nil && projMan == nil {
-		switch i.Kind {
-		case KindPackage, KindModule:
-			return nil, &InterfaceError{Code: ErrNoManifest, Value: pkgDir}
-		default:
-			// Single-file inputs don't have to have a manifest
-			return nil, nil
-		}
+		return nil, nil
 	}
 	m, err := glaspack.Merge(pkgMan, projMan)
 	return module.NewPackageInfo(pkgDir, projDir, m), err
@@ -230,7 +245,7 @@ func (ld *Loader) ResolveInputModules() (modules []*Module, klarFiles int, err e
 	switch ld.Kind {
 	case KindPackage:
 		ld.Info("Resolving package", slog.String("path", ld.Path))
-		modules, klarFiles, err = ld.resolvePackage(ld.Path, true)
+		modules, klarFiles, err = ld.loadPackageModules(ld.Path, true)
 	case KindFile:
 		name := filepath.Base(ld.Path)
 		if ld.Mode != ModeTest && module.IsTestFile(name) {
@@ -252,7 +267,7 @@ func (ld *Loader) ResolveInputModules() (modules []*Module, klarFiles int, err e
 		}}, 1, nil
 	case KindModule:
 		ld.Info("Resolving input module", slog.String("modulePath", ld.Path))
-		klarFiles, err = ld.moduleFromDir(ld.Path, &modules, 0)
+		klarFiles, err = ld.loadModulesInDir(ld.Path, &modules, 0)
 	}
 	if klarFiles == 0 && ld.Root && err == nil {
 		// This error isn't shown when compiling imported dependencies. If a
@@ -263,11 +278,11 @@ func (ld *Loader) ResolveInputModules() (modules []*Module, klarFiles int, err e
 	return
 }
 
-// moduleFromDir reads the contents of dir, assigning dir to a [*File] with
+// loadModulesInDir reads the contents of dir, assigning dir to a [*File] with
 // dir's contents groupd by submodules (directories), Klar files, and assets
-// (non-Klar files). moduleFromDir reports an error if it encounters a
+// (non-Klar files). loadModulesInDir reports an error if it encounters a
 // submodule when depth is [MaxModuleDepth], per the Klar Project Structure spec.
-func (ld *Loader) moduleFromDir(
+func (ld *Loader) loadModulesInDir(
 	dir string, modules *[]*Module, depth int,
 ) (klarFiles int, err error) {
 	items, err := ld.FS.ReadDir(dir)
@@ -289,7 +304,7 @@ func (ld *Loader) moduleFromDir(
 				return
 			}
 			ld.Info("Resolving submodule", slog.String("modulePath", path))
-			n, err := ld.moduleFromDir(path, modules, depth+1)
+			n, err := ld.loadModulesInDir(path, modules, depth+1)
 			klarFiles += n
 			if err != nil {
 				return klarFiles, err
@@ -311,7 +326,7 @@ func (ld *Loader) moduleFromDir(
 }
 
 // TODO: Remove nesting parameter. It is always true.
-func (ld *Loader) resolvePackage(path string, nesting bool) (
+func (ld *Loader) loadPackageModules(path string, nesting bool) (
 	modules []*Module, klarFiles int, err error,
 ) {
 	defer func() {
@@ -366,13 +381,13 @@ func (ld *Loader) resolvePackage(path string, nesting bool) (
 			// The only Klar project directories that contain buildable modules,
 			// inclding shared/, other than src/
 			ld.Debug("Resolving modules in", slog.String("path", fullPath))
-			n, err := ld.moduleFromDir(fullPath, &modules, 0)
+			n, err := ld.loadModulesInDir(fullPath, &modules, 0)
 			klarFiles += n
 			if err != nil {
 				return modules, klarFiles, err
 			}
 		case module.SrcDir: // src
-			n, err := ld.resolveSrcDir(fullPath, &modules)
+			n, err := ld.loadSrcModules(fullPath, &modules)
 			klarFiles += n
 			if err != nil {
 				return modules, klarFiles, err
@@ -386,7 +401,7 @@ func (ld *Loader) resolvePackage(path string, nesting bool) (
 	return modules, klarFiles, nil
 }
 
-func (ld *Loader) resolveSrcDir(dir string, modules *[]*Module) (klarFiles int, err error) {
+func (ld *Loader) loadSrcModules(dir string, modules *[]*Module) (klarFiles int, err error) {
 	items, err := ld.FS.ReadDir(dir)
 	if err != nil {
 		return klarFiles, &FilesystemError{"read", dir, err}
@@ -397,7 +412,7 @@ func (ld *Loader) resolveSrcDir(dir string, modules *[]*Module) (klarFiles int, 
 		switch {
 		case d.IsDir(): // Module
 			ld.Debug("Resolving module", slog.String("modulePath", path))
-			n, err := ld.moduleFromDir(path, modules, 0)
+			n, err := ld.loadModulesInDir(path, modules, 0)
 			klarFiles += n
 			if err != nil {
 				return klarFiles, err
