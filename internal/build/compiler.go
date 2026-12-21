@@ -71,12 +71,12 @@ func DefaultReporter() *reporter.Reporter {
 
 var DefaultStdParserOptions = &parser.Options{MaxErrors: MaxErrors + 1}
 
-func (c *Compiler) UseStdParser() {
-	c.Parser = NewStdParser(c.FS, c.WorkDir, DefaultStdParserOptions)
+func (ld *Compiler) UseStdParser() {
+	ld.Parser = NewStdParser(ld.FS, ld.WorkDir, DefaultStdParserOptions)
 }
 
-func (c *Compiler) ProgressHidden() bool {
-	_, ok := c.Progress.(HiddenProgress)
+func (ld *Compiler) ProgressHidden() bool {
+	_, ok := ld.Progress.(HiddenProgress)
 	return ok
 }
 
@@ -187,28 +187,28 @@ func (d *Deps) Has(importPath string) bool {
 	return ok
 }
 
-func (c *Compiler) Abs(path string) string {
+func (ld *Compiler) Abs(path string) string {
 	if filepath.IsAbs(path) {
 		return path
 	}
-	return filepath.Join(c.WorkDir, path)
+	return filepath.Join(ld.WorkDir, path)
 }
 
-func (c *Compiler) ResetState() {
-	c.ResetErrorsAndWarnings()
+func (ld *Compiler) ResetState() {
+	ld.ResetErrorsAndWarnings()
 }
 
-func (c *Compiler) ResetErrorsAndWarnings() {
-	c.Errors = c.Errors[:0]
-	c.Warnings = c.Warnings[:0]
+func (ld *Compiler) ResetErrorsAndWarnings() {
+	ld.Errors = ld.Errors[:0]
+	ld.Warnings = ld.Warnings[:0]
 }
 
 // Logging
 // ==========
 
 // CloseLogger closes the logger if it is a [LogHandler] and the output file needs closing.
-func (c *Compiler) CloseLogger() error {
-	if h, ok := c.Logger.Handler().(*logger.LogHandler); ok {
+func (ld *Compiler) CloseLogger() error {
+	if h, ok := ld.Logger.Handler().(*logger.LogHandler); ok {
 		return h.Close()
 	}
 	return nil

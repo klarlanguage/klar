@@ -122,13 +122,24 @@ func RunBuild(
 	pc.Inputs = make([]*build.Input, 0, max(len(inputArgs), 1))
 	addInput := func(path string) {
 		input, err := pc.ResolveInput(path)
-		if err != nil {
+		switch {
+		case err != nil:
 			if err, ok := err.(*build.FilesystemError); ok && err.IsNotExist() {
 				cli.ErrNotFound(path, "input")
 			}
 			c.FailWithError(err)
+
+		case input.Kind == build.KindPackage:
+			// If the package contains subpackages (the input is the project root),
+			// add each of them as inputs. If not, pkgs only contains `input`
+			pkgs, err := c.ResolveInputSubpackages(input)
+			if err != nil {
+				c.FailWithError(err)
+			}
+			pc.Inputs = append(pc.Inputs, pkgs...)
+		default:
+			pc.Inputs = append(pc.Inputs, input)
 		}
-		pc.Inputs = append(pc.Inputs, input)
 
 		// Hide progress if stdin is an input
 		if input.Kind == build.KindStdin {

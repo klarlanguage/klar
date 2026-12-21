@@ -167,6 +167,7 @@ func (ld *Loader) loadPackageDeps(g *graph.Graph[string]) error {
 			// As [PackageCompiler.LoadStdlibDeps] does, don't load 'klar.js'.
 			continue
 		} */
+		// TODO: Load virtual JavaScript modules
 		modulePath := ld.PkgInfo.ModuleDirOf(imports.NewImportPath(dependency))
 		inp := new(*ld.Input) // Shallow copies the input. Added in Go 1.26!
 		inp.Path, inp.Kind = modulePath, KindModule

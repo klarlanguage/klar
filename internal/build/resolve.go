@@ -1,6 +1,9 @@
 package build
 
 import (
+	"errors"
+	"fmt"
+	"io/fs"
 	"log/slog"
 	"path/filepath"
 	"strings"
@@ -8,26 +11,18 @@ import (
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/config/glaspack"
 	"github.com/klarlanguage/klar/internal/module"
-	"github.com/klarlanguage/klar/pkg/klon"
 )
 
 const sep = string(filepath.Separator)
 
-// IsKlarFile returns true if file's extension is '.klar' or it doesn't have an extension.
-func IsKlarFile(file string) bool {
-	return strings.HasSuffix(file, ".klar") || filepath.Ext(file) == ""
-}
-
-func IsTestFile(file string) bool {
-	return strings.HasSuffix(file, ".test.klar")
-}
-
-// klarBuildMode == 0: ResolveInput looks for a klar.build
-// klarBuildMode == 1: No klar.build is resolved. The caller is expected
-// to parse the klar.build and set i.Config.
-// klarBuildMode == 2: ResolveInput uses the default klar.build
+// ResolveInput returns an [Input] for file path s, and any error that occurred
+// while resolving files on the compiler's filesystem.
+//
+// s may also be in one of the following formats:
+//
+//	@import.path  Resolve a module from the current project
+//	-	          An input read from standard input
 func (c *Compiler) ResolveInput(s string) (i *Input, err error) {
-	// If the input refers to a module import path (`@...`), use the manifest for the cwd
 	switch {
 	case s == "-":
 		// Input is a file from stdin
@@ -52,14 +47,14 @@ func (c *Compiler) ResolveInput(s string) (i *Input, err error) {
 		}
 	} else {
 		// File
-		if !IsKlarFile(s) {
+		if !module.IsKlarFile(s) {
 			return nil, &InterfaceError{Code: ErrNotAKlarFile, Value: s}
 		}
 		i = &Input{Path: s, Kind: KindFile}
 	}
 	// Resolve the manifest and get the PackageInfo
 	if i.Kind != KindStdin && i.Manifest == nil {
-		if err := i.ResolveManifest(c); err != nil {
+		if err := c.ResolveInputManifest(i); err != nil {
 			return nil, err
 		}
 	}
@@ -68,21 +63,58 @@ func (c *Compiler) ResolveInput(s string) (i *Input, err error) {
 	return i, nil
 }
 
+// ResolveInputSubpackages returns the subpackages in inp. It assumes
+// that inp.Kind == [KindPackage]. If inp doesn't have subpackages, only
+// inp is returned, with no error.
+func (c *Compiler) ResolveInputSubpackages(inp *Input) ([]*Input, error) {
+	pkgDir := filepath.Join(inp.Path, module.PkgDir)
+	pkgs, err := c.FS.ReadDir(pkgDir)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			// Not a monorepo; return the input itself
+			return []*Input{inp}, nil
+		}
+		return nil, &FilesystemError{"read", pkgDir, err}
+	}
+
+	// Ensure this package isn't already in a 'pkg' folder. That would
+	// mean the input has '.../pkg/x/pkg' and is an invalid project.
+	prevPkgDir, _ := filepath.Split(inp.Path)
+	if filepath.Base(prevPkgDir) == module.PkgDir {
+		return nil, &InterfaceError{Value: pkgDir, Code: ErrNestedKlarFolder}
+	}
+
+	inps := make([]*Input, len(pkgs))
+	for i, pkg := range pkgs {
+		pkgPath := pkgDir + sep + pkg.Name()
+		if !pkg.IsDir() {
+			return nil, &InterfaceError{Code: ErrFileInPkgDir, Value: pkgPath}
+		}
+		inps[i] = &Input{Kind: KindModule, Path: pkgPath}
+		c.Info(
+			"Found subpackage",
+			slog.String("input", inp.Path), slog.String("subpkg", pkgPath),
+		)
+	}
+	return inps, nil
+}
+
 // May not find a manifest (i.Manifest will be nil)
-func (i *Input) ResolveManifest(c *Compiler) error {
+func (c *Compiler) ResolveInputManifest(i *Input) error {
 	dir := i.Path
 	if i.Kind == KindFile {
 		dir = filepath.Dir(dir)
 	}
-	man, pkgDir, projDir, err := i.resolveManifest(dir, c)
+	pi, err := c.resolveInputManifest(i, dir)
 	if err != nil {
 		return err
 	}
-	i.Manifest = man
-	i.PkgInfo = module.NewPackageInfo(pkgDir, projDir, man)
+	i.Manifest = pi.Manifest
+	i.PkgInfo = pi
 	return nil
 }
 
+// Deprecated: The compiler is moving to module-specific klar.build configurations.
 func (i *Input) ResolveKlarBuild(c *Compiler) (path string) {
 	dir := i.Path
 	if i.Kind == KindFile {
@@ -131,68 +163,77 @@ func (i *Input) ResolveKlarBuild(c *Compiler) (path string) {
 	break
 } */
 
+// A map of file paths to manifests to their parsed manifests.
 var manifestCache map[string]*glaspack.Manifest
 
-// resolveManifest resolves the manifest located in dir and parses it.
-func (i *Input) resolveManifest(dir string, c *Compiler) (
-	m *glaspack.Manifest, pkgDir, projDir string, err error,
+// resolveInputManifest resolves the manifest located in dir and parses it.
+// Any manifest from dir's package and project directory will be merged,
+// and those directories will also be returned.
+func (c *Compiler) resolveInputManifest(i *Input, dir string) (
+	pi *module.PackageInfo, err error,
 ) {
-	exists := func(p string) bool {
-		_, err := c.FS.Stat(p)
-		return err == nil
-	}
-	newKlonError := func(err error, path string) *InterfaceError {
-		return &InterfaceError{Code: ErrInvalidConfig, Err: err, Value: path}
-	}
-	pkgDir, projDir = module.PackageRoot(dir)
-	var (
-		pkgFile  = filepath.Join(pkgDir, module.ManifestFile)
-		projFile = filepath.Join(projDir, module.ManifestFile)
-		warn     []*klon.Error
-		ok       bool
-	)
 	if manifestCache == nil {
 		manifestCache = make(map[string]*glaspack.Manifest)
 	}
-	if m, ok = manifestCache[projFile]; !ok && exists(pkgFile) {
-		m, warn, err = glaspack.Parse(pkgFile)
+
+	var (
+		pkgDir, projDir = module.PackageRoot(dir)
+		pkgMan, projMan *glaspack.Manifest
+	)
+	for i, loc := range [...]struct {
+		dir string
+		man **glaspack.Manifest
+	}{
+		{pkgDir, &pkgMan}, {projDir, &projMan},
+	} {
+		if i == 1 && pkgDir == projDir {
+			break // Project and package directory are the same
+		}
+		manPath := loc.dir + sep + module.ManifestFile
+		if m, ok := manifestCache[manPath]; ok {
+			*loc.man = m
+			continue
+		}
+		m, warn, err := glaspack.Parse(manPath)
 		if err != nil {
-			return nil, pkgDir, projDir, newKlonError(err, pkgFile)
+			if errors.Is(err, fs.ErrNotExist) {
+				continue // If the manifest doesn't exist, leave it nil
+			}
+			return nil, &InterfaceError{
+				Code:  ErrInvalidConfig,
+				Err:   err,
+				Value: manPath,
+			}
 		}
-		manifestCache[projFile] = m
-		c.PrintKlonWarnings(warn, pkgFile)
+		manifestCache[manPath] = m
+		*loc.man = m
+		c.PrintKlonWarnings(warn, manPath)
 	}
-	if pkgDir == projDir || !exists(projFile) {
-		// Packages and modules must have a manifest
-		if m == nil && (i.Kind == KindPackage || i.Kind == KindModule) {
-			return nil, pkgDir, projDir, &InterfaceError{Code: ErrNoManifest, Value: projDir}
+
+	if pkgMan == nil && projMan == nil {
+		switch i.Kind {
+		case KindPackage, KindModule:
+			return nil, &InterfaceError{Code: ErrNoManifest, Value: pkgDir}
+		default:
+			// Single-file inputs don't have to have a manifest
+			return nil, nil
 		}
-		return m, pkgDir, projDir, nil
 	}
-	// Check cache for project manifest
-	if m2, ok := manifestCache[projFile]; ok {
-		m, err = glaspack.Merge(m, m2)
-		return m, pkgDir, projDir, err
-	}
-	// Project-level manifest
-	m2, warn, err := glaspack.Parse(projFile)
-	if err != nil {
-		return nil, pkgDir, projDir, newKlonError(err, projFile)
-	}
-	manifestCache[projFile] = m2
-	c.PrintKlonWarnings(warn, projFile)
-	m, err = glaspack.Merge(m, m2)
-	return m, pkgDir, projDir, err
+	m, err := glaspack.Merge(pkgMan, projMan)
+	return module.NewPackageInfo(pkgDir, projDir, m), err
 }
 
+// ResolveInputModules returns empty [Module] for each module in ld's Input.
+// Subpackages should have already been resolved as separate inputs before
+// loading.
 func (ld *Loader) ResolveInputModules() (modules []*Module, klarFiles int, err error) {
 	switch ld.Kind {
 	case KindPackage:
 		ld.Info("Resolving package", slog.String("path", ld.Path))
-		modules, klarFiles, err = ld.resolvePackage(ld.Path, false)
+		modules, klarFiles, err = ld.resolvePackage(ld.Path, true)
 	case KindFile:
 		name := filepath.Base(ld.Path)
-		if ld.Mode != ModeTest && IsTestFile(name) {
+		if ld.Mode != ModeTest && module.IsTestFile(name) {
 			return nil, 0, &InterfaceError{Code: ErrTestInput, Value: ld.Path}
 		}
 		ld.Info("Resolved file", slog.String("path", ld.Path))
@@ -226,10 +267,10 @@ func (ld *Loader) ResolveInputModules() (modules []*Module, klarFiles int, err e
 // dir's contents groupd by submodules (directories), Klar files, and assets
 // (non-Klar files). moduleFromDir reports an error if it encounters a
 // submodule when depth is [MaxModuleDepth], per the Klar Project Structure spec.
-func (c *Compiler) moduleFromDir(
+func (ld *Loader) moduleFromDir(
 	dir string, modules *[]*Module, depth int,
 ) (klarFiles int, err error) {
-	items, err := c.FS.ReadDir(dir)
+	items, err := ld.FS.ReadDir(dir)
 	if err != nil {
 		return klarFiles, &FilesystemError{"read", dir, err}
 	}
@@ -247,13 +288,13 @@ func (c *Compiler) moduleFromDir(
 				err = &InterfaceError{Value: path, Code: ErrMaxModuleDepth}
 				return
 			}
-			c.Info("Resolving submodule", slog.String("modulePath", path))
-			n, err := c.moduleFromDir(path, modules, depth+1)
+			ld.Info("Resolving submodule", slog.String("modulePath", path))
+			n, err := ld.moduleFromDir(path, modules, depth+1)
 			klarFiles += n
 			if err != nil {
 				return klarFiles, err
 			}
-		case IsTestFile(name):
+		case module.IsTestFile(name):
 			if filepath.Base(dir) != module.TestDir {
 				// Test files must be in test/ folders
 				// TODO: Should this remain a requirement?
@@ -261,7 +302,7 @@ func (c *Compiler) moduleFromDir(
 				return
 			}
 			fallthrough
-		case IsKlarFile(name):
+		case module.IsKlarFile(name):
 			m.Programs[name] = nil
 			klarFiles++
 		}
@@ -269,18 +310,19 @@ func (c *Compiler) moduleFromDir(
 	return
 }
 
-func (c *Compiler) resolvePackage(path string, nesting bool) (
+// TODO: Remove nesting parameter. It is always true.
+func (ld *Loader) resolvePackage(path string, nesting bool) (
 	modules []*Module, klarFiles int, err error,
 ) {
 	defer func() {
 		if err != nil {
-			c.Error(
+			ld.Error(
 				"Error while resolving package",
 				slog.String("package", path), slog.Any("error", err),
 			)
 		}
 	}()
-	items, err := c.FS.ReadDir(path)
+	items, err := ld.FS.ReadDir(path)
 	if err != nil {
 		return nil, klarFiles, &FilesystemError{"read", path, err}
 	}
@@ -298,30 +340,14 @@ func (c *Compiler) resolvePackage(path string, nesting bool) (
 		}
 		switch name {
 		case module.PkgDir: // pkg
-			/* if nesting {
+			if nesting {
 				err = &InterfaceError{Value: fullPath, Code: ErrNestedKlarFolder}
 				return
 			}
-			pkgs, err := c.FS.ReadDir(fullPath)
-			if err != nil {
-				return modules, klarFiles, &FilesystemError{"read", fullPath, err}
-			}
-			for _, pkg := range pkgs {
-				fullPkg := fullPath + sep + pkg.Name()
-				if !pkg.IsDir() {
-					return modules, klarFiles, &InterfaceError{Code: ErrFileInPkgDir, Value: fullPkg}
-				}
-				n, err := c.resolvePackage(fullPkg, modules, true, info)
-				klarFiles += n
-				if err != nil {
-					c.Error(
-						"Failed to resolve subpackage",
-						slog.String("package", fullPkg), slog.Any("error", err),
-					)
-					return klarFiles, err
-				}
-			} */
-			// TODO: Move
+			panic(fmt.Sprintf(
+				"subpackages should have been resolved before compilation: found %s",
+				fullPath,
+			))
 		case module.LocalDataDir: // .klar
 			if nesting {
 				err = &InterfaceError{Value: fullPath, Code: ErrNestedKlarFolder}
@@ -334,34 +360,34 @@ func (c *Compiler) resolvePackage(path string, nesting bool) (
 			}
 			fallthrough
 		case module.CmdDir, module.TestDir: // cmd, test
-			if name == module.TestDir && c.Mode != ModeTest {
+			if name == module.TestDir && ld.Mode != ModeTest {
 				break // Load test folder only in test mode
 			}
 			// The only Klar project directories that contain buildable modules,
 			// inclding shared/, other than src/
-			c.Debug("Resolving modules in", slog.String("path", fullPath))
-			n, err := c.moduleFromDir(fullPath, &modules, 0)
+			ld.Debug("Resolving modules in", slog.String("path", fullPath))
+			n, err := ld.moduleFromDir(fullPath, &modules, 0)
 			klarFiles += n
 			if err != nil {
 				return modules, klarFiles, err
 			}
 		case module.SrcDir: // src
-			n, err := c.resolveSrcDir(fullPath, &modules)
+			n, err := ld.resolveSrcDir(fullPath, &modules)
 			klarFiles += n
 			if err != nil {
 				return modules, klarFiles, err
 			}
 		default:
 			// Other directory: ignore
-			c.Info("Ignoring top-level directory", slog.String("dir", fullPath))
+			ld.Info("Ignoring top-level directory", slog.String("dir", fullPath))
 			continue
 		}
 	}
 	return modules, klarFiles, nil
 }
 
-func (c *Compiler) resolveSrcDir(dir string, modules *[]*Module) (klarFiles int, err error) {
-	items, err := c.FS.ReadDir(dir)
+func (ld *Loader) resolveSrcDir(dir string, modules *[]*Module) (klarFiles int, err error) {
+	items, err := ld.FS.ReadDir(dir)
 	if err != nil {
 		return klarFiles, &FilesystemError{"read", dir, err}
 	}
@@ -370,16 +396,16 @@ func (c *Compiler) resolveSrcDir(dir string, modules *[]*Module) (klarFiles int,
 		path := dir + sep + name
 		switch {
 		case d.IsDir(): // Module
-			c.Debug("Resolving module", slog.String("modulePath", path))
-			n, err := c.moduleFromDir(path, modules, 0)
+			ld.Debug("Resolving module", slog.String("modulePath", path))
+			n, err := ld.moduleFromDir(path, modules, 0)
 			klarFiles += n
 			if err != nil {
 				return klarFiles, err
 			}
-		case IsTestFile(name):
+		case module.IsTestFile(name):
 			err = &InterfaceError{Value: path, Code: ErrMisplacedTest}
 			return
-		case IsKlarFile(name):
+		case module.IsKlarFile(name):
 			err = &InterfaceError{Value: path, Code: ErrFileInRoot}
 			return
 		}
