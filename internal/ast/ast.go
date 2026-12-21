@@ -6,7 +6,7 @@ import (
 	"github.com/klarlanguage/klar/internal/ranges"
 )
 
-//go:generate ../../scripts/generate_ast_nodes.sh
+//go:generate ./generate_ast_nodes.sh
 
 // All AST tokens implement the Node interface.
 type Node interface {
