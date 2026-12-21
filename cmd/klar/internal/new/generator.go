@@ -3,6 +3,7 @@ package klarnew
 import (
 	"archive/zip"
 	"cmp"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"io/fs"
@@ -199,8 +200,9 @@ func getTemplateRepo() (string, error) {
 }
 
 func downloadTemplateRepo(templatePath string) error {
+	println("dl")
 	ansi.TagPrintfln(
-		"<y>Downloading template from <g>https://github.com/%s</g>...</>",
+		"<d>Downloading template from <w!>https://github.com/%s</w!>...</>",
 		TemplateRepoName,
 	)
 	f, err := os.CreateTemp("", "klar-package-template")
@@ -259,7 +261,42 @@ func downloadTemplateRepo(templatePath string) error {
 		}
 	}
 
-	// TODO: Store a file in the template dir containing a revision hash
-	// for updating.
+	// Store a file in the template dir containing a revision hash for update checking
+	return writeTemplateRepoRevision(templatePath)
+}
+
+// Path to the file that contains the downloaded commit hash of the
+// template repo ([TemplateRepoName]), relative to the template directory.
+const TemplateRepoRevisionFile = ".revision"
+
+func writeTemplateRepoRevision(templatePath string) error {
+	// We're using the /repos endpoint because it returns shorter data than
+	// /commits[?per_page=1]
+	res, err := http.Get("https://api.github.com/repos/" + TemplateRepoName + "/branches")
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	var branches []struct {
+		Name   string `json:"name"`
+		Commit struct {
+			SHA string `json:"sha"`
+		} `json:"commit"`
+	}
+	if err := json.UnmarshalRead(res.Body, &branches); err != nil {
+		return err
+	}
+	var hash string
+	for _, br := range branches {
+		if br.Name == "main" {
+			hash = br.Commit.SHA
+		}
+	}
+
+	// Write the file
+	revFilePath := filepath.Join(templatePath, TemplateRepoRevisionFile)
+	if err := os.WriteFile(revFilePath, []byte(hash), 0o644); err != nil {
+		return fmt.Errorf("failed to write revision: %w", err)
+	}
 	return nil
 }

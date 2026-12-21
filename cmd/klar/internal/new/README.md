@@ -79,3 +79,7 @@ These variables are used in file contents and paths, and are substituted during 
 - `%cmdName` - Name of the command provided by the package, in kebab-case; derived from `%pkgName`
 - `%license` - Name of the license, such as `MIT` or `Apache-2.0`
 - `%klarVersion` - Current version of the Klar compiler, used as the package's minimum compiler version.
+
+## Updating
+
+The template repo is updated by `klar upgrade`. When downloaded by `klar new`, a `.revision` file with the downloaded revision is written inside.
