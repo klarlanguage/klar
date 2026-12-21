@@ -1,6 +1,8 @@
 package klarerrs
 
 import (
+	"encoding"
+	"errors"
 	"fmt"
 
 	"github.com/klarlanguage/klar/internal/ast"
@@ -59,6 +61,17 @@ func (e *Error) Prefix() Code {
 		return TypeErrorPrefix // Convert 500 to 400
 	}
 	return prefix * 100
+}
+
+var _ encoding.TextUnmarshaler = (*Code)(nil)
+
+func (c *Code) UnmarshalText(b []byte) error {
+	s := string(b)
+	var ok bool
+	if *c, ok = ErrorCodeMap[s]; !ok {
+		return errors.New("Unknown error or warning code " + Quote(s))
+	}
+	return nil
 }
 
 // Highlights are displayed below a certain range in a file alongside

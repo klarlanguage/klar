@@ -75,4 +75,6 @@ const (
 	BannerOverriden
 	BundleOverriden
 	TargetOverriden
+	WarningsAsErrorsOverriden
+	SuppressWarningsOverriden
 )

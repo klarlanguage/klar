@@ -6,6 +6,7 @@ import (
 
 	"github.com/klarlanguage/klar/internal/analysis"
 	"github.com/klarlanguage/klar/internal/ast"
+	"github.com/klarlanguage/klar/internal/cli"
 	"github.com/klarlanguage/klar/internal/config/klarbuild"
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/module/imports"
@@ -40,7 +41,7 @@ func (pkc *PackageCompiler) TypeCheckModule(
 
 	c := typeCheckerPool.Get(typedMod, m.Programs, opts)
 	defer typeCheckerPool.Put(c)
-	if pkc.IsDebug {
+	if cli.Debug {
 		c.EnableDebug(os.Stderr)
 	}
 	c.Check()

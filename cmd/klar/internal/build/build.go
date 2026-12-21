@@ -11,6 +11,7 @@ import (
 	"github.com/klarlanguage/klar/internal/cli/ansi"
 	"github.com/klarlanguage/klar/internal/cli/icons"
 	"github.com/klarlanguage/klar/internal/config/klarbuild"
+	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/klarerrs/jsonerrors"
 	"github.com/klarlanguage/klar/internal/module"
 	"github.com/klarlanguage/klar/internal/target"
@@ -48,6 +49,7 @@ func Run(p *argparse.Parser) {
 		Parser:         p,
 		ConfigFlagName: "config",
 		JSFlags:        jsFlags,
+		KlarBuildFlags: SupportsTargetFlag | SupportsWarningFlags,
 	})
 
 	// 5. Print error/success messages
@@ -77,9 +79,18 @@ func Run(p *argparse.Parser) {
 
 type CLIFlags struct {
 	*argparse.Parser
-	ConfigFlagName string // Flag that specifies a klar.build path, or empty if unsupported
-	JSFlags        []string
+	// Flag that specifies a klar.build path, or empty if unsupported
+	ConfigFlagName string
+	JSFlags        []string       // Supported JavaScript klar.build flags
+	KlarBuildFlags CLIConfigFlags // Supported non-JavaScript klar.build flags
 }
+
+type CLIConfigFlags uint8
+
+const (
+	SupportsTargetFlag   CLIConfigFlags = 1 << iota
+	SupportsWarningFlags                // --suppress-warnings and --warnings-as-errors
+)
 
 func RunBuild(
 	pc *build.ProjectCompiler, inputArgs []string, flags *CLIFlags,
@@ -108,13 +119,21 @@ func RunBuild(
 		// Apply CLI overrides, whether the --config flag was used or not
 		c.ForcedKlarBuild, c.KlarBuildOverrides = ParseJSFlags(flags, c.ForcedKlarBuild, true)
 
-		// Apply CLI override for the target, since it isn't considered a JS flag
-		if _, ok := flags.FlagDefs["target"]; ok && flags.Flag("target").Set {
+		// Apply CLI overrides for non-JS flags
+		if flags.KlarBuildFlags&SupportsTargetFlag != 0 && flags.Flag("target").Set {
+			// TODO: Maybe apply the target to the input instead of the klar.build
 			if c.ForcedKlarBuild == nil {
 				c.ForcedKlarBuild = &klarbuild.File{}
 			}
 			c.ForcedKlarBuild.Target = flags.Flag("target").EnumValue().(target.Target)
 			c.KlarBuildOverrides |= klarbuild.TargetOverriden
+		}
+		if flags.KlarBuildFlags&SupportsWarningFlags != 0 &&
+			(flags.Flag("warnings-as-errors").Set || flags.Flag("suppress-warnings").Set) {
+			if c.ForcedKlarBuild == nil {
+				c.ForcedKlarBuild = &klarbuild.File{}
+			}
+			applyWarningModeFlags(c.ForcedKlarBuild, flags)
 		}
 	}
 
@@ -254,6 +273,9 @@ func ParseJSFlags(r *CLIFlags, kb *klarbuild.File, hasJSInput bool) (
 		if kb == nil {
 			kb = &klarbuild.File{}
 		}
+		if kb.JS == nil {
+			kb.JS = &klarbuild.JSOptions{}
+		}
 		// Check if a JavaScript flag was used when no inputs target JS
 		if !hasJSInput {
 			// TODO: I would like to use the first JS flag the user provided
@@ -304,6 +326,28 @@ func ParseJSFlags(r *CLIFlags, kb *klarbuild.File, hasJSInput bool) (
 		}
 	}
 	return kb, overrides
+}
+
+func applyWarningModeFlags(kb *klarbuild.File, f *CLIFlags) {
+	warnsAsErrs := f.Flag("warnings-as-errors").List[string]()
+	suppressWarns := f.Flag("suppress-warnings").List[string]()
+
+	parseAndSetCodes := func(to *[]klarerrs.Code, from []string, flagSrc string) {
+		*to = make([]klarerrs.Code, len(from))
+		for i, name := range from {
+			code, ok := klarerrs.ErrorCodeMap[name]
+			if ok {
+				cli.ColorErrorfln(
+					"<**>Unknown compiler warning code <c>%s</c> from <c>--%s</c> flag",
+					klarerrs.Quote(name), flagSrc,
+				)
+				cli.Exit(2)
+			}
+			(*to)[i] = code
+		}
+	}
+	parseAndSetCodes(&kb.WarningsAsErrors, warnsAsErrs, "warnings-as-errors")
+	parseAndSetCodes(&kb.SuppressWarnings, suppressWarns, "suppress-warnings")
 }
 
 const LongDescription = `Compiles Klar source files at the provided file or module paths. If none are provided, inputs defined in 'klar.build', the build configuration file, are used.

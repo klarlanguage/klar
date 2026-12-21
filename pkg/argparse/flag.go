@@ -66,6 +66,13 @@ func (f *Flag) Enum() *Enum {
 	return f.Value.(*Enum)
 }
 
+func (f *Flag) List[E string | int | float64 | bool | any]() []E {
+	if f.Type != TypeList {
+		panic("flag is not of type list")
+	}
+	return f.Value.([]E)
+}
+
 // EnumValue is f.Enum().Value()
 func (f *Flag) EnumValue() any {
 	if f.Type != TypeEnum {

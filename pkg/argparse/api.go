@@ -128,6 +128,7 @@ func (p *Parser) ListFlag(name, desc, param string, def []any, aliases ...string
 	return p
 }
 
+// opts only needs to be provided if itemType is [TypeEnum].
 func (p *Parser) ListFlagOf(
 	name, desc, param string,
 	itemType FlagType, opts map[string]any,

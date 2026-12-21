@@ -206,7 +206,10 @@ func FastDelete[T any](s []T, i int) []T {
 	return s
 }
 
-const CreateLogFileMode = os.O_CREATE | os.O_TRUNC | os.O_WRONLY | os.O_APPEND
+const (
+	CreateLogFileMode = os.O_CREATE | os.O_TRUNC | os.O_WRONLY | os.O_APPEND
+	showSourceInLogs  = false
+)
 
 // SetLogger sets b's Logger and verbosity. If verbose is true, b.Logger is set
 // to [os.Stderr]. If the $KLAR_LOG_FILE environment variable is set, regardless
@@ -241,6 +244,9 @@ func SetLogger(verbose, json bool) (l *slog.Logger, err error) {
 		return slog.New(slog.NewJSONHandler(out, &slog.HandlerOptions{
 			Level: level,
 		})), nil
+	}
+	if showSourceInLogs {
+		flags |= logger.ShowSource
 	}
 	return slog.New(logger.NewLogHandler(out, flags)), nil
 }

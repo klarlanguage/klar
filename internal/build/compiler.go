@@ -13,7 +13,6 @@ import (
 	"github.com/klarlanguage/klar/internal/analysis"
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/build/logger"
-	"github.com/klarlanguage/klar/internal/cli"
 	"github.com/klarlanguage/klar/internal/cli/ansi"
 	"github.com/klarlanguage/klar/internal/config/glaslock"
 	"github.com/klarlanguage/klar/internal/config/glaspack"
@@ -28,7 +27,6 @@ import (
 )
 
 type Compiler struct {
-	WorkDir   string
 	Mode      BuildMode
 	Reporter  *reporter.Reporter
 	StartTime time.Time
@@ -36,15 +34,16 @@ type Compiler struct {
 	Warnings  []*klarerrs.Error
 	Progress  Progress
 	Parser    Parser
-	collectMu sync.Mutex
-	IsDebug   bool
 	FS        CompilerFS
+	WorkDir   string
+	*slog.Logger
 	// The klar.build config used for all modules. Can be nil
 	ForcedKlarBuild *klarbuild.File
 	// The overrides made to klar.build configurations. New values will be
 	// taken from [Compiler.ForcedKlarBuild].
 	KlarBuildOverrides klarbuild.Overrides
-	*slog.Logger
+
+	collectMu sync.Mutex // For the error/warning slice
 }
 
 func NewCompiler(mode BuildMode, cwd string) *Compiler {
@@ -55,7 +54,6 @@ func NewCompiler(mode BuildMode, cwd string) *Compiler {
 		Reporter: DefaultReporter(),
 		Logger:   slog.New(slog.DiscardHandler),
 		Progress: HiddenProgress{},
-		IsDebug:  cli.Debug,
 	}
 }
 
@@ -126,7 +124,8 @@ type Module struct {
 
 type KlarBuildConfig struct {
 	*klarbuild.File
-	Path string
+	Path         string
+	warningModes map[klarerrs.Code]WarnLevel
 }
 
 func (m *Module) SortedFiles() []string {
@@ -213,8 +212,6 @@ func (ld *Compiler) CloseLogger() error {
 	}
 	return nil
 }
-
-const showFileInLogs = false
 
 // SetLogger sets b's Logger and verbosity. If verbose is true, b.Logger is set
 // to [os.Stderr]. If the $KLAR_LOG_FILE environment variable is set, regardless

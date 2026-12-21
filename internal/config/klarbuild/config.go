@@ -1,6 +1,9 @@
 package klarbuild
 
-import "github.com/klarlanguage/klar/internal/target"
+import (
+	"github.com/klarlanguage/klar/internal/klarerrs"
+	"github.com/klarlanguage/klar/internal/target"
+)
 
 // TODO: add documentation which will also be added to schema
 
@@ -15,10 +18,10 @@ type File struct {
 	PostBuild []any
 
 	// Compiler warnings to hide during build.
-	SuppressWarnings []string // We don't let user suppress all warnings using '*'
+	SuppressWarnings []klarerrs.Code // We don't let user suppress all warnings using '*'
 	// Compiler warnings that should be shown as errors and fail the build.
 	// Use `*` to display all warnings as errors.
-	WarningsAsErrors []string
+	WarningsAsErrors []klarerrs.Code
 
 	// The environment to build for.
 	Target target.Target
@@ -29,7 +32,8 @@ type File struct {
 }
 
 type Configuration struct {
-	// Mapping of source paths to output paths. Glob patterns may be used
+	// Mapping of source paths (files or directories) to output paths.
+	// Glob patterns may be used
 	Paths map[string]string
 	// Options for building assets
 	Assets *AssetOptions
@@ -67,8 +71,10 @@ type AssetOptions struct {
 	AssetDir string
 	// File extensions that should be copied to the output directory.
 	Extensions []string
-	// Whether .klon files should be transformed to .json files.
+	// Whether .klon files should be converted to .json files.
 	KlonToJSON bool
+
+	// TODO: Do we need KlonToJSON? Klon -> JSON conversions won't always work (classes)
 }
 
 type JSOptions struct {
