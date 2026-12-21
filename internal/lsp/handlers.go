@@ -1,7 +1,7 @@
 package lsp
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"encoding/json/jsontext"
 	"fmt"
 	"log/slog"
