@@ -156,6 +156,7 @@ func (c *Checker) applyImportedModule(mod *Module, stmt *ast.ImportStatement, fc
 		// TODO: Should we change obj's order, and context?
 		if !name.Label.IsZero() {
 			obj.Name = name.Label.Name
+			obj.Range = name.Label.Range()
 		}
 		obj.Public = false // To ensure warnings are reported if unused
 		// Declare the unqualified import
