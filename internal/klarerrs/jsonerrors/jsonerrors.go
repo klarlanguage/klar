@@ -2,6 +2,7 @@
 package jsonerrors
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"io"
 
@@ -13,11 +14,11 @@ import (
 // A final newline is not appended to the output.
 func WriteTo(w io.Writer, res *build.Result, fatalErr error) error {
 	format := struct {
-		ElapsedTime string     `json:"elapsedTime"`
-		IsMaxErrors bool       `json:"maxErrors,omitempty"`
-		Errors      errorSlice `json:"errors"`
-		Warnings    errorSlice `json:"warnings"`
-		FatalError  error      `json:"fatalError,omitempty"`
+		ElapsedTime string            `json:"elapsedTime"`
+		Errors      []*klarerrs.Error `json:"errors"`
+		Warnings    []*klarerrs.Error `json:"warnings"`
+		IsMaxErrors bool              `json:"maxErrors,omitempty"`
+		FatalError  error             `json:"fatalError,omitempty"`
 	}{
 		// JSON v2 doesn't have a default [time.Duration] representation
 		// See https://github.com/golang/go/issues/79071#issuecomment-5351571588
@@ -27,43 +28,37 @@ func WriteTo(w io.Writer, res *build.Result, fatalErr error) error {
 		Warnings:    res.Warnings,
 		FatalError:  fatalErr,
 	}
-	return json.MarshalWrite(w, format, json.DefaultOptionsV2())
+	return json.MarshalWrite(w, format,
+		json.WithMarshalers(json.MarshalToFunc(MarshalError)),
+	)
 }
 
-type errorSlice []*klarerrs.Error
-
-func (es errorSlice) MarshalJSON() ([]byte, error) {
-	errs := make([]compileError, len(es))
-	for i, err := range es {
-		errs[i] = compileError{
-			Message:    err.Message(),
-			Range:      rang{pos(err.Range.Start), pos(err.Range.End)},
-			File:       err.File,
-			Type:       err.Title(),
-			Code:       convertCode(err.Code),
-			Label:      err.Label,
-			Hints:      convertHints(err.Hints),
-			Details:    convertDetails(err.Details),
-			Highlights: convertHighlights(err.Highlights),
-			Info:       err.Info,
-			Params:     err.Params,
-		}
-	}
-	return json.Marshal(errs, json.DefaultOptionsV2())
-}
-
-type compileError struct {
-	Type       string         `json:"type"`
-	Code       code           `json:"code"`
-	Message    string         `json:"message"`
-	File       string         `json:"file"`
-	Range      rang           `json:"range"`
-	Label      string         `json:"label,omitempty"`
-	Hints      []hint         `json:"hints,omitempty"`
-	Details    []detail       `json:"details,omitempty"`
-	Highlights []highlight    `json:"highlights,omitempty"`
-	Info       klarerrs.Info  `json:"info,omitempty"`
-	Params     map[string]any `json:"params,omitempty"`
+func MarshalError(enc *jsontext.Encoder, err *klarerrs.Error) error {
+	return json.MarshalEncode(enc, struct {
+		Type       string         `json:"type"`
+		Code       code           `json:"code"`
+		Message    string         `json:"message"`
+		File       string         `json:"file"`
+		Range      rang           `json:"range"`
+		Label      string         `json:"label,omitempty"`
+		Hints      []hint         `json:"hints,omitempty"`
+		Details    []detail       `json:"details,omitempty"`
+		Highlights []highlight    `json:"highlights,omitempty"`
+		Info       klarerrs.Info  `json:"info,omitempty"`
+		Params     map[string]any `json:"params,omitempty"`
+	}{
+		Message:    err.Message(),
+		Range:      rang{pos(err.Range.Start), pos(err.Range.End)},
+		File:       err.File,
+		Type:       err.Title(),
+		Code:       code{Name: err.Code.Format(), ID: int(err.Code)},
+		Label:      err.Label,
+		Hints:      convertHints(err.Hints),
+		Details:    convertDetails(err.Details),
+		Highlights: convertHighlights(err.Highlights),
+		Info:       err.Info,
+		Params:     err.Params,
+	})
 }
 
 type pos struct {
@@ -89,10 +84,6 @@ type highlight struct {
 type code struct {
 	Name string `json:"name"`
 	ID   int    `json:"id"`
-}
-
-func convertCode(cd klarerrs.Code) code {
-	return code{Name: cd.Format(), ID: int(cd)}
 }
 
 func convertHints(hints []klarerrs.Hint) []hint {
