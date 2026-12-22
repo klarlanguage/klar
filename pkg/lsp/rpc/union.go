@@ -1,6 +1,7 @@
 package rpc
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
 )
@@ -38,8 +39,8 @@ func (u *Union2[A, B]) UnmarshalJSON(data []byte) (err error) {
 	return err
 }
 
-func (u Union2[A, B]) MarshalJSON() ([]byte, error) {
-	return json.Marshal(u.Value)
+func (u Union2[A, B]) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, u.Value)
 }
 
 // 3-way
@@ -86,6 +87,6 @@ func (u *Union3[A, B, C]) UnmarshalJSON(data []byte) (err error) {
 	return err
 }
 
-func (u Union3[A, B, C]) MarshalJSON() ([]byte, error) {
-	return json.Marshal(u.Value)
+func (u Union3[A, B, C]) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, u.Value)
 }

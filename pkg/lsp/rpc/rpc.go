@@ -13,14 +13,6 @@ import (
 
 const JSONRPCVersion = "2.0"
 
-type explicitNull struct{}
-
-var ExplicitNull = explicitNull{}
-
-func (*explicitNull) MarshalJSON() ([]byte, error) {
-	return []byte("null"), nil
-}
-
 // Things that can be sent/received
 // ========
 
