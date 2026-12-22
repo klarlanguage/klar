@@ -141,6 +141,15 @@ func (o *Object) Clone(mod *Module, fid FileID, rang ranges.Range) *Object {
 	return cloned
 }
 
+// Objecter is implemented by types that have an inner [Object].
+type Objecter interface {
+	Type
+	Object() *Object
+}
+
+// Object returns o. This method exists so types that embed [Object] implement [Objecter].
+func (o *Object) Object() *Object { return o }
+
 // Node returns the AST node that represents o's declaration.
 // Instead of returning [ast.PublicDeclaration], the statement inside it is returned.
 func (o *Object) Node() ast.Statement { return o.info.node }
