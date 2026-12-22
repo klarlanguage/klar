@@ -201,6 +201,13 @@ func (s *Server) toLSPPosition(pos lexer.Position, file string) lsp.Position {
 	return lsp.Position{pos.Line - 1, pos.Col - 1}
 }
 
+func (s *Server) toASTPosition(pos lsp.Position, file string) lexer.Position {
+	// LSP positions are 0-based
+	pos2 := lexer.Position{pos.Line + 1, pos.Character + 1}
+	pos2 = s.fs.Files[file].PosMapper.ToASTEncoding(pos2, s.caps.posEncoding)
+	return pos2
+}
+
 func (s *Server) toLSPRange(r ranges.Range, file string) lsp.Range {
 	return lsp.Range{
 		Start: s.toLSPPosition(r.Start, file),
@@ -215,5 +222,6 @@ func (pm *PositionMapper) ToASTEncoding(
 		return pos
 	}
 	// This does the opposite of [PositionMapper.ToLSPEncoding]
+	// TODO
 	return pos
 }

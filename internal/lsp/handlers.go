@@ -44,18 +44,24 @@ func (s *Server) handleRequest(req *rpc.Request) {
 			},
 		}, req.Id)
 		s.Info("Server initialized", slog.String("clientName", params.ClientInfo.Name))
-	case "textDocument/documentColor":
-		params, ok := s.decodeParams[lsp.DocumentColorParams](req.Id, params)
-		if !ok {
-			return
-		}
-		s.documentColor(req.Id, params.TextDocument)
 	case "textDocument/diagnostic":
 		params, ok := s.decodeParams[lsp.DocumentDiagnosticParams](req.Id, params)
 		if !ok {
 			return
 		}
 		s.documentDiagnostic(req.Id, params)
+	case "textDocument/hover":
+		params, ok := s.decodeParams[lsp.HoverParams](req.Id, params)
+		if !ok {
+			return
+		}
+		s.hover(req.Id, params)
+	case "textDocument/documentColor":
+		params, ok := s.decodeParams[lsp.DocumentColorParams](req.Id, params)
+		if !ok {
+			return
+		}
+		s.documentColor(req.Id, params.TextDocument)
 	case "textDocument/colorPresentation":
 		_, ok := s.decodeParams[lsp.ColorPresentationParams](req.Id, params)
 		if !ok {

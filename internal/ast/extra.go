@@ -94,32 +94,3 @@ func (a Identifier) Equal(b2 Node) bool {
 	b, ok := b2.(Identifier)
 	return ok && a.Name == b.Name
 }
-
-func equalSlice[T any](a, b []T) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	if a, ok := any(a).([]Node); ok {
-		b := any(b).([]Node)
-		for i := range a {
-			if !a[i].Equal(b[i]) {
-				return false
-			}
-		}
-		return true
-	}
-	for i := range a {
-		if any(a[i]) != any(b[i]) {
-			return false
-		}
-	}
-	return true
-}
-
-func (s *Symbol) ToIdentifier() Identifier {
-	return Identifier{
-		Name:     s.Identifier,
-		Position: s.Range.Start,
-		Len:      s.Range.LineLength(),
-	}
-}

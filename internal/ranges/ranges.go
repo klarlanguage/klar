@@ -61,12 +61,15 @@ func Between(r1, r2 Range) Range {
 // SingleChar returns a [Range] for a single character starting at p.
 func SingleChar(p Position) Range { return Offset(p, 0, 1) }
 
-// In reports whether p is in the range r.
+// PosIn reports whether p is in the range r.
 func (r Range) PosIn(p Position) bool {
 	if p.Line < r.Start.Line || p.Line > r.End.Line {
 		return false
 	}
-	return p.Col >= r.Start.Col && p.Col < r.End.Col
+	if p.Line == r.Start.Line && p.Line == r.End.Line {
+		return p.Col >= r.Start.Col && p.Col < r.End.Col
+	}
+	return true
 }
 
 // RangeIn reports whether r2 is entirely inside r.

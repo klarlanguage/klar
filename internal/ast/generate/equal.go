@@ -3,6 +3,8 @@ package main
 import "bytes"
 
 const equalTemplate = Header + `
+import "slices"
+
 {{ range .}}
 {{- if eq .Name "Identifier" "Operator" "BaseNode" }} {{continue}} {{end -}}
 func (a *{{.Name}}) Equal(b2 Node) bool {
@@ -21,6 +23,26 @@ func (a *{{.Name}}) Equal(b2 Node) bool {
 	}
 	{{- else if IsNode .Type}}
 	if a.{{.Name}} != nil && b.{{.Name}} != nil && !a.{{.Name}}.Equal(b.{{.Name}}) {
+		return false
+	}
+	{{- else if IsNodeSlice .Type}}
+	if !EqualNodeSlices(a.{{.Name}}, b.{{.Name}}) {
+		return false
+	}
+	{{- else if IsOperatorSlice .Type}}
+	if !slices.EqualFunc(a.{{.Name}}, b.{{.Name}}, Operator.Equal) {
+		return false
+	}
+	{{- else if IsComparableSlice .Type}}
+	if !slices.Equal(a.{{.Name}}, b.{{.Name}}) {
+		return false
+	}
+	{{- else if Is2DNodeSlice .Type}}
+	if !slices.EqualFunc(a.{{.Name}}, b.{{.Name}}, EqualNodeSlices) {
+		return false
+	}
+	{{- else if Is2DSlice .Type}}
+	if !slices.EqualFunc(a.{{.Name}}, b.{{.Name}}, slices.Equal) {
 		return false
 	}
 	{{- else if IsSlice .Type}}

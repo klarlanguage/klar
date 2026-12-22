@@ -8,8 +8,7 @@ import (
 )
 
 func GenerateWalk(b *bytes.Buffer, nodes NodeList, pkg Package) error {
-	fmt.Fprint(b, Header)
-	fmt.Fprintln(b)
+	fmt.Fprintln(b, Header)
 	for _, node := range nodes {
 		if node.Name() == "Identifier" {
 			continue
@@ -34,7 +33,7 @@ func GenerateWalk(b *bytes.Buffer, nodes NodeList, pkg Package) error {
 				elm := strings.Replace(l.Elem().String(), pkg.Path()+".", "", 1)
 				typ = "walkSlice" + "[" + elm + "]"
 			case IsNode(f.Type()):
-				typ = "walkNode"
+				typ = "walkField"
 			default:
 				continue
 			}

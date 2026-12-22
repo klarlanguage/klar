@@ -1,8 +1,10 @@
 package ast
 
-import "iter"
-
 // A Visitor is a function that is called for each node in the AST.
+//
+// A [StopCode] can be returned to control how parent and child nodes are
+// walked. StopCode can be one of: [ContinueWalk], [StopWalk], [SkipChildren],
+// [SkipParent], or [SkipList].
 type Visitor func(c *Cursor) StopCode
 
 // StopCode is a code that is returned by a visitor to control the walk.
@@ -13,15 +15,16 @@ const (
 	StopWalk              // Stop the walk
 	SkipChildren          // Skip the children of the current node
 	SkipParent            // Skip the rest of the parent node
-	SkipList              // Skip the rest of the items in the list
+	SkipList              // Skip the rest of the items in the list (only if it is the parent)
 )
 
-// A Cursor points to a node in the AST.
+// A Cursor points to a node in the AST. A Cursor is returned by passed
+// to [Visitor] functions by [Node.Walk].
 type Cursor struct {
 	parent      *Cursor
 	node        Node
 	depth       int
-	fieldI      int // Index of the current field in parent struct
+	fieldI      int // Index of the current field in parent Node struct
 	*cursorList     // If the cursor points to a list item
 }
 
@@ -58,16 +61,17 @@ func (l *cursorList) Next() *Cursor { return l.next }
 func (l *cursorList) Prev() *Cursor { return l.prev }
 
 // Items returns an iterator over the items in the list.
-func (l *cursorList) Items() iter.Seq2[int, *Cursor] { return nil }
+func (l *cursorList) Items(yield func(int, *Cursor) bool) {}
 
 // TODO: delete, replace, insert{Before,After}
 
 type walkItem interface {
 	fieldIndex() int
 	isList() bool
-	items() iter.Seq2[int, Node]
+	items(yield func(int, Node) bool)
 }
 
+// A walkSlice represents a struct field that is a slice of [Node].
 type walkSlice[T Node] struct {
 	index int
 	nodes []T
@@ -75,41 +79,35 @@ type walkSlice[T Node] struct {
 
 func (w walkSlice[T]) isList() bool    { return true }
 func (w walkSlice[T]) fieldIndex() int { return w.index }
-func (w walkSlice[T]) items() iter.Seq2[int, Node] {
-	return func(yield func(int, Node) bool) {
-		for i, item := range w.nodes {
-			if !yield(i, item) {
-				return
-			}
+func (w walkSlice[T]) items(yield func(int, Node) bool) {
+	for i, item := range w.nodes {
+		if !yield(i, item) {
+			return
 		}
 	}
 }
 
-type walkNode struct {
+// A walkField represents a struct field with a [Node] type.
+type walkField struct {
 	index int
 	node  Node
 }
 
-func (w walkNode) isList() bool    { return false }
-func (w walkNode) fieldIndex() int { return w.index }
-func (w walkNode) items() iter.Seq2[int, Node] {
-	return func(yield func(int, Node) bool) { yield(w.index, w.node) }
+func (w walkField) isList() bool    { return false }
+func (w walkField) fieldIndex() int { return w.index }
+func (w walkField) items(yield func(int, Node) bool) {
+	yield(w.index, w.node)
 }
 
-// TODO
-// indices is a slice of field indices for the fields in parent.
-func walkFields(v Visitor, parent Node, c *Cursor, items ...walkItem) StopCode {
-	// Walk the parent
-	var depth, fieldI int
+// walkFields walks the fields f of node n. c is the previous cursor
+// (not for node n), and it may be nil.
+func walkFields(v Visitor, n Node, c *Cursor, f ...walkItem) StopCode {
+	// Visit the parent, n
+	pc := &Cursor{parent: c, node: n}
 	if c != nil {
-		depth = c.depth + 1
-		fieldI = c.fieldI
-	}
-	pc := &Cursor{
-		parent: c,
-		node:   parent,
-		depth:  depth,
-		fieldI: fieldI,
+		pc.depth = c.depth + 1
+		pc.fieldI = c.fieldI
+		pc.cursorList = c.cursorList
 	}
 	switch v(pc) {
 	case StopWalk:
@@ -125,42 +123,66 @@ func walkFields(v Visitor, parent Node, c *Cursor, items ...walkItem) StopCode {
 
 	// Fields of the node (children)
 childrenLoop:
-	for _, child := range items {
-		if child.isList() {
-			// Slice of Nodes
-		listLoop:
-			for i, li := range child.items() {
-				// Parent cursor of the list
-				c := &Cursor{
-					parent: pc,
-					fieldI: child.fieldIndex(),
-					depth:  pc.depth + 1,
-				}
-				_, _ = i, c
-				switch li.Walk(v, pc) {
-				case StopWalk:
-					return StopWalk
-				case SkipChildren:
-					continue listLoop
-				case SkipList:
-					break listLoop
-				case SkipParent:
-					return SkipChildren
-				case ContinueWalk:
-				}
+	for _, child := range f {
+		if !child.isList() {
+			field := child.(walkField)
+			if isNilNode(field.node) {
+				continue // Go's AST walker skips nil nodes
 			}
-		} else {
 			// Single Node
-			switch child.(walkNode).node.Walk(v, pc) {
+			switch field.node.Walk(v, pc) {
 			case StopWalk:
 				return StopWalk
 			case SkipChildren, SkipList:
-				break childrenLoop
+				return ContinueWalk
 			case SkipParent:
-				return SkipChildren
+				return ContinueWalk
 			case ContinueWalk:
 			}
+			continue childrenLoop
+		}
+
+		// Slice of Nodes
+		var prevItem *Cursor
+	listLoop:
+		for i, li := range child.items {
+			if isNilNode(li) {
+				continue
+			}
+			// Parent cursor of the list item
+			c := &Cursor{
+				parent:     pc,
+				fieldI:     child.fieldIndex(),
+				depth:      pc.depth, // Depth will increase later
+				cursorList: &cursorList{index: i, prev: prevItem},
+				node:       li,
+			}
+			// TODO: Provide next to c.cursorList, and check if these stop codes
+			// are doing the right thing
+			switch li.Walk(v, c) {
+			case StopWalk:
+				return StopWalk
+			case SkipChildren:
+				continue listLoop
+			case SkipList:
+				break listLoop
+			case SkipParent:
+				return ContinueWalk
+			case ContinueWalk:
+			}
+			prevItem = c
 		}
 	}
-	return 0
+	return ContinueWalk
+}
+
+// isNilNode reports whether n is nil or a zero [Identifier].
+func isNilNode(n Node) bool {
+	switch n := n.(type) {
+	case *Identifier:
+		return n == nil
+	case Identifier:
+		return n.IsZero()
+	}
+	return n == nil
 }

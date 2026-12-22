@@ -57,25 +57,54 @@ var templateFuncs = template.FuncMap{
 		_, ok := t.(*types.Slice)
 		return ok
 	},
-	"HasName": func(t types.Type, name string) bool {
-		// Unwrap pointer if necessary (handles *Identifier)
-		if ptr, ok := t.(*types.Pointer); ok {
-			t = ptr.Elem()
+	"IsComparableSlice": func(t types.Type) bool {
+		s, ok := t.(*types.Slice)
+		return ok && types.Comparable(s.Elem())
+	},
+	"IsNodeSlice": func(t types.Type) bool {
+		s, ok := t.(*types.Slice)
+		return ok && IsNode(s.Elem())
+	},
+	"IsOperatorSlice": func(t types.Type) bool {
+		s, ok := t.(*types.Slice)
+		return ok && HasName(s.Elem(), "ast.Operator")
+	},
+	"Is2DSlice": func(t types.Type) bool {
+		if s, ok := t.(*types.Slice); ok {
+			_, ok := s.Elem().(*types.Slice)
+			return ok
 		}
-		// Check for named types (structs, aliases, etc.)
-		if named, ok := t.(*types.Named); ok {
-			obj := named.Obj()
-			// Check simple name (e.g., "Identifier")
-			if obj.Name() == name {
-				return true
-			}
-			// Check package-qualified name (e.g., "ast.Identifier")
-			if obj.Pkg() != nil && obj.Pkg().Name()+"."+obj.Name() == name {
-				return true
+		return false
+	},
+	"Is2DNodeSlice": func(t types.Type) bool {
+		if s, ok := t.(*types.Slice); ok {
+			if inner, ok := s.Elem().(*types.Slice); ok {
+				return IsNode(inner.Elem())
 			}
 		}
 		return false
 	},
+	"HasName": HasName,
+}
+
+func HasName(t types.Type, name string) bool {
+	// Unwrap pointer if necessary (handles *Identifier)
+	if ptr, ok := t.(*types.Pointer); ok {
+		t = ptr.Elem()
+	}
+	// Check for named types (structs, aliases, etc.)
+	if named, ok := t.(*types.Named); ok {
+		obj := named.Obj()
+		// Check simple name (e.g., "Identifier")
+		if obj.Name() == name {
+			return true
+		}
+		// Check package-qualified name (e.g., "ast.Identifier")
+		if obj.Pkg() != nil && obj.Pkg().Name()+"."+obj.Name() == name {
+			return true
+		}
+	}
+	return false
 }
 
 func newTemplate(name, s string) *template.Template {

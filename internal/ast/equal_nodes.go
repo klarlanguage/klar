@@ -2,6 +2,8 @@
 
 package ast
 
+import "slices"
+
 func (a *AsExpression) Equal(b2 Node) bool {
 	b, ok := b2.(*AsExpression)
 	if !ok {
@@ -41,7 +43,7 @@ func (a *AssignableTypePair) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Keys, b.Keys) {
+	if !EqualNodeSlices(a.Keys, b.Keys) {
 		return false
 	}
 	if a.Type != nil && b.Type != nil && !a.Type.Equal(b.Type) {
@@ -61,13 +63,13 @@ func (a *AssignmentStatement) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Assignee, b.Assignee) {
+	if !EqualNodeSlices(a.Assignee, b.Assignee) {
 		return false
 	}
 	if !a.Operator.Equal(b.Operator) {
 		return false
 	}
-	if !equalSlice(a.Values, b.Values) {
+	if !EqualNodeSlices(a.Values, b.Values) {
 		return false
 	}
 	return true
@@ -87,7 +89,7 @@ func (a *Attribute) Equal(b2 Node) bool {
 	if a.Parens != b.Parens {
 		return false
 	}
-	if !equalSlice(a.Args, b.Args) {
+	if !EqualNodeSlices(a.Args, b.Args) {
 		return false
 	}
 	return true
@@ -152,7 +154,7 @@ func (a *Block) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Body, b.Body) {
+	if !EqualNodeSlices(a.Body, b.Body) {
 		return false
 	}
 	return true
@@ -186,7 +188,7 @@ func (a *CallExpression) Equal(b2 Node) bool {
 	if a.Parens != b.Parens {
 		return false
 	}
-	if !equalSlice(a.Args, b.Args) {
+	if !EqualNodeSlices(a.Args, b.Args) {
 		return false
 	}
 	return true
@@ -251,13 +253,13 @@ func (a *EnumDeclaration) Equal(b2 Node) bool {
 	if !a.Identifier.Equal(b.Identifier) {
 		return false
 	}
-	if !equalSlice(a.Generics, b.Generics) {
+	if !EqualNodeSlices(a.Generics, b.Generics) {
 		return false
 	}
-	if !equalSlice(a.Inherited, b.Inherited) {
+	if !EqualNodeSlices(a.Inherited, b.Inherited) {
 		return false
 	}
-	if !equalSlice(a.Values, b.Values) {
+	if !EqualNodeSlices(a.Values, b.Values) {
 		return false
 	}
 	return true
@@ -280,7 +282,7 @@ func (a *EnumItem) Equal(b2 Node) bool {
 	if a.Parameters != nil && b.Parameters != nil && !a.Parameters.Equal(b.Parameters) {
 		return false
 	}
-	if !equalSlice(a.Attributes, b.Attributes) {
+	if !EqualNodeSlices(a.Attributes, b.Attributes) {
 		return false
 	}
 	return true
@@ -359,7 +361,7 @@ func (a *ForExpression) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Variables, b.Variables) {
+	if !EqualNodeSlices(a.Variables, b.Variables) {
 		return false
 	}
 	if a.In != b.In {
@@ -382,7 +384,7 @@ func (a *ForStatement) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Variables, b.Variables) {
+	if !EqualNodeSlices(a.Variables, b.Variables) {
 		return false
 	}
 	if a.In != b.In {
@@ -440,10 +442,10 @@ func (a *FunctionDeclaration) Equal(b2 Node) bool {
 	if !a.SelfName.Equal(b.SelfName) {
 		return false
 	}
-	if !equalSlice(a.GenericParams, b.GenericParams) {
+	if !EqualNodeSlices(a.GenericParams, b.GenericParams) {
 		return false
 	}
-	if !equalSlice(a.Parameters, b.Parameters) {
+	if !EqualNodeSlices(a.Parameters, b.Parameters) {
 		return false
 	}
 	if a.ReturnType != nil && b.ReturnType != nil && !a.ReturnType.Equal(b.ReturnType) {
@@ -466,7 +468,7 @@ func (a *FunctionParam) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Names, b.Names) {
+	if !EqualNodeSlices(a.Names, b.Names) {
 		return false
 	}
 	if a.Type != nil && b.Type != nil && !a.Type.Equal(b.Type) {
@@ -506,7 +508,7 @@ func (a *GenericType) Equal(b2 Node) bool {
 	if a.Name != nil && b.Name != nil && !a.Name.Equal(b.Name) {
 		return false
 	}
-	if !equalSlice(a.Parameters, b.Parameters) {
+	if !EqualNodeSlices(a.Parameters, b.Parameters) {
 		return false
 	}
 	return true
@@ -557,13 +559,13 @@ func (a *ImportStatement) Equal(b2 Node) bool {
 	if !a.Alias.Equal(b.Alias) {
 		return false
 	}
-	if !equalSlice(a.Module, b.Module) {
+	if !slices.Equal(a.Module, b.Module) {
 		return false
 	}
 	if a.Wildcard != b.Wildcard {
 		return false
 	}
-	if !equalSlice(a.UnqualifiedImports, b.UnqualifiedImports) {
+	if !EqualNodeSlices(a.UnqualifiedImports, b.UnqualifiedImports) {
 		return false
 	}
 	return true
@@ -623,10 +625,10 @@ func (a *InterfaceDeclaration) Equal(b2 Node) bool {
 	if !a.Identifier.Equal(b.Identifier) {
 		return false
 	}
-	if !equalSlice(a.InheritedTypes, b.InheritedTypes) {
+	if !EqualNodeSlices(a.InheritedTypes, b.InheritedTypes) {
 		return false
 	}
-	if !equalSlice(a.Items, b.Items) {
+	if !EqualNodeSlices(a.Items, b.Items) {
 		return false
 	}
 	return true
@@ -643,7 +645,7 @@ func (a *InterfaceItem) Equal(b2 Node) bool {
 	if a.TypePair != nil && b.TypePair != nil && !a.TypePair.Equal(b.TypePair) {
 		return false
 	}
-	if !equalSlice(a.Attributes, b.Attributes) {
+	if !EqualNodeSlices(a.Attributes, b.Attributes) {
 		return false
 	}
 	return true
@@ -657,7 +659,7 @@ func (a *LambdaExpression) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Params, b.Params) {
+	if !EqualNodeSlices(a.Params, b.Params) {
 		return false
 	}
 	if a.InParen != b.InParen {
@@ -686,7 +688,7 @@ func (a *ListCastExpression) Equal(b2 Node) bool {
 	if a.Parens != b.Parens {
 		return false
 	}
-	if !equalSlice(a.Args, b.Args) {
+	if !EqualNodeSlices(a.Args, b.Args) {
 		return false
 	}
 	return true
@@ -700,7 +702,7 @@ func (a *ListLiteral) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Items, b.Items) {
+	if !EqualNodeSlices(a.Items, b.Items) {
 		return false
 	}
 	return true
@@ -737,7 +739,7 @@ func (a *MapCastExpression) Equal(b2 Node) bool {
 	if a.Parens != b.Parens {
 		return false
 	}
-	if !equalSlice(a.Args, b.Args) {
+	if !EqualNodeSlices(a.Args, b.Args) {
 		return false
 	}
 	return true
@@ -751,7 +753,7 @@ func (a *MapItem) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Keys, b.Keys) {
+	if !EqualNodeSlices(a.Keys, b.Keys) {
 		return false
 	}
 	if a.ColonPos != b.ColonPos {
@@ -777,7 +779,7 @@ func (a *MapLiteral) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Entries, b.Entries) {
+	if !EqualNodeSlices(a.Entries, b.Entries) {
 		return false
 	}
 	return true
@@ -808,7 +810,7 @@ func (a *MethodParam) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Names, b.Names) {
+	if !EqualNodeSlices(a.Names, b.Names) {
 		return false
 	}
 	if a.Type != nil && b.Type != nil && !a.Type.Equal(b.Type) {
@@ -828,10 +830,10 @@ func (a *MethodType) Equal(b2 Node) bool {
 	if a.ReturnType != nil && b.ReturnType != nil && !a.ReturnType.Equal(b.ReturnType) {
 		return false
 	}
-	if !equalSlice(a.GenericParams, b.GenericParams) {
+	if !EqualNodeSlices(a.GenericParams, b.GenericParams) {
 		return false
 	}
-	if !equalSlice(a.Parameters, b.Parameters) {
+	if !EqualNodeSlices(a.Parameters, b.Parameters) {
 		return false
 	}
 	return true
@@ -896,7 +898,7 @@ func (a *ObjectPipeline) Equal(b2 Node) bool {
 	if a.Object != nil && b.Object != nil && !a.Object.Equal(b.Object) {
 		return false
 	}
-	if !equalSlice(a.Steps, b.Steps) {
+	if !EqualNodeSlices(a.Steps, b.Steps) {
 		return false
 	}
 	return true
@@ -955,7 +957,7 @@ func (a *PipelineExpression) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Steps, b.Steps) {
+	if !EqualNodeSlices(a.Steps, b.Steps) {
 		return false
 	}
 	return true
@@ -983,10 +985,10 @@ func (a *Program) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Body, b.Body) {
+	if !EqualNodeSlices(a.Body, b.Body) {
 		return false
 	}
-	if !equalSlice(a.Comments, b.Comments) {
+	if !EqualNodeSlices(a.Comments, b.Comments) {
 		return false
 	}
 	return true
@@ -1063,7 +1065,7 @@ func (a *RegexLiteral) Equal(b2 Node) bool {
 	if a.Flags != b.Flags {
 		return false
 	}
-	if !equalSlice(a.Fragments, b.Fragments) {
+	if !slices.Equal(a.Fragments, b.Fragments) {
 		return false
 	}
 	if a.Multiline != b.Multiline {
@@ -1080,10 +1082,10 @@ func (a *RelationalExpression) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Expressions, b.Expressions) {
+	if !EqualNodeSlices(a.Expressions, b.Expressions) {
 		return false
 	}
-	if !equalSlice(a.Operators, b.Operators) {
+	if !slices.EqualFunc(a.Operators, b.Operators, Operator.Equal) {
 		return false
 	}
 	return true
@@ -1185,7 +1187,7 @@ func (a *StringLiteral) Equal(b2 Node) bool {
 	if a.Content != b.Content {
 		return false
 	}
-	if !equalSlice(a.Fragments, b.Fragments) {
+	if !slices.Equal(a.Fragments, b.Fragments) {
 		return false
 	}
 	return true
@@ -1219,10 +1221,10 @@ func (a *StructDeclaration) Equal(b2 Node) bool {
 	if !a.Identifier.Equal(b.Identifier) {
 		return false
 	}
-	if !equalSlice(a.InheritedTypes, b.InheritedTypes) {
+	if !EqualNodeSlices(a.InheritedTypes, b.InheritedTypes) {
 		return false
 	}
-	if !equalSlice(a.Fields, b.Fields) {
+	if !EqualNodeSlices(a.Fields, b.Fields) {
 		return false
 	}
 	return true
@@ -1236,7 +1238,7 @@ func (a *StructDotInit) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Params, b.Params) {
+	if !EqualNodeSlices(a.Params, b.Params) {
 		return false
 	}
 	if a.Parens != b.Parens {
@@ -1253,13 +1255,13 @@ func (a *StructField) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Attributes, b.Attributes) {
+	if !EqualNodeSlices(a.Attributes, b.Attributes) {
 		return false
 	}
 	if a.Readonly != b.Readonly {
 		return false
 	}
-	if !equalSlice(a.Names, b.Names) {
+	if !EqualNodeSlices(a.Names, b.Names) {
 		return false
 	}
 	if a.Type != nil && b.Type != nil && !a.Type.Equal(b.Type) {
@@ -1279,7 +1281,7 @@ func (a *SubOptions) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Options, b.Options) {
+	if !EqualNodeSlices(a.Options, b.Options) {
 		return false
 	}
 	return true
@@ -1310,7 +1312,7 @@ func (a *TagDeclaration) Equal(b2 Node) bool {
 	if !a.Identifier.Equal(b.Identifier) {
 		return false
 	}
-	if !equalSlice(a.InheritedTypes, b.InheritedTypes) {
+	if !EqualNodeSlices(a.InheritedTypes, b.InheritedTypes) {
 		return false
 	}
 	return true
@@ -1338,7 +1340,7 @@ func (a *TupleLiteral) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Values, b.Values) {
+	if !EqualNodeSlices(a.Values, b.Values) {
 		return false
 	}
 	return true
@@ -1352,7 +1354,7 @@ func (a *TupleType) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Values, b.Values) {
+	if !EqualNodeSlices(a.Values, b.Values) {
 		return false
 	}
 	return true
@@ -1397,7 +1399,7 @@ func (a *TypePair) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Keys, b.Keys) {
+	if !EqualNodeSlices(a.Keys, b.Keys) {
 		return false
 	}
 	if a.Value != nil && b.Value != nil && !a.Value.Equal(b.Value) {
@@ -1431,7 +1433,7 @@ func (a *UnionType) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Options, b.Options) {
+	if !EqualNodeSlices(a.Options, b.Options) {
 		return false
 	}
 	return true
@@ -1445,10 +1447,10 @@ func (a *VariableDeclaration) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Variables, b.Variables) {
+	if !EqualNodeSlices(a.Variables, b.Variables) {
 		return false
 	}
-	if !equalSlice(a.Values, b.Values) {
+	if !EqualNodeSlices(a.Values, b.Values) {
 		return false
 	}
 	if a.ExplicitType != nil && b.ExplicitType != nil && !a.ExplicitType.Equal(b.ExplicitType) {
@@ -1479,10 +1481,10 @@ func (a *WhenCase) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Options, b.Options) {
+	if !slices.EqualFunc(a.Options, b.Options, EqualNodeSlices) {
 		return false
 	}
-	if !equalSlice(a.As, b.As) {
+	if !EqualNodeSlices(a.As, b.As) {
 		return false
 	}
 	if a.Guard != nil && b.Guard != nil && !a.Guard.Equal(b.Guard) {
@@ -1502,7 +1504,7 @@ func (a *WhenExpression) Equal(b2 Node) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if !equalSlice(a.Subjects, b.Subjects) {
+	if !EqualNodeSlices(a.Subjects, b.Subjects) {
 		return false
 	}
 	if !a.Label.Equal(b.Label) {
@@ -1511,7 +1513,7 @@ func (a *WhenExpression) Equal(b2 Node) bool {
 	if a.Parens != b.Parens {
 		return false
 	}
-	if !equalSlice(a.Cases, b.Cases) {
+	if !EqualNodeSlices(a.Cases, b.Cases) {
 		return false
 	}
 	return true

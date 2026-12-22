@@ -39,6 +39,14 @@ type Symbol struct {
 	Identifier string
 }
 
+func (s *Symbol) ToIdentifier() Identifier {
+	return Identifier{
+		Name:     s.Identifier,
+		Position: s.Range.Start,
+		Len:      s.Range.LineLength(),
+	}
+}
+
 type Discard struct{ BaseNode } // _
 
 type StringLiteral struct {

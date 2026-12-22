@@ -1,6 +1,8 @@
 package ast
 
 import (
+	"slices"
+
 	"github.com/klarlanguage/klar/internal/lexer"
 	"github.com/klarlanguage/klar/internal/module/imports"
 	"github.com/klarlanguage/klar/internal/ranges"
@@ -10,10 +12,14 @@ import (
 
 // All AST tokens implement the Node interface.
 type Node interface {
+	// Returns the [ranges.Range] where the node occurs in its file.
 	GetRange() ranges.Range
 	SetPos(start, end lexer.Position)
-	// Equality checks disregard [BaseNode]s and positions.
+	// Returns whether the node is equal to b, disregarding [BaseNode]s and positions.
 	Equal(b Node) bool
+	// Recursively visits the node's non-nil fields of type [Node], calling v for
+	// each descendant's [Cursor]. v's [StopCode] can be returned to control how\
+	// descendants are walked, including stopping early.
 	Walk(v Visitor, parent *Cursor) StopCode
 }
 
@@ -106,4 +112,23 @@ func UnparenType(t Type) Type {
 		}
 		t = paren.Type
 	}
+}
+
+func EqualNodeSlices[T Node](a, b []T) bool {
+	// Go generic inference being dumb
+	return slices.EqualFunc(a, b, func(a, b T) bool { return T.Equal(a, b) })
+}
+
+// ClosestChild returns the [*Cursor] of the closest Node to p, or nil if p
+// isn't contained in n.
+func ClosestChild(n Node, p lexer.Position) *Cursor {
+	var closest *Cursor
+	n.Walk(func(c *Cursor) StopCode {
+		if !c.node.GetRange().PosIn(p) {
+			return SkipChildren
+		}
+		closest = c
+		return ContinueWalk
+	}, nil)
+	return closest
 }
