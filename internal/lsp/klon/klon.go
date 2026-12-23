@@ -1,7 +1,7 @@
 package klon
 
 import (
-	"github.com/klarlanguage/klar/internal/lsp/klarast"
+	"github.com/klarlanguage/klar/internal/lsp/klar"
 	"github.com/klarlanguage/klar/pkg/klon"
 	"github.com/klarlanguage/klar/pkg/klon/ast"
 	"github.com/klarlanguage/klar/pkg/lsp"
@@ -18,10 +18,10 @@ func (a *Analyzer) Analyze() {
 func GetColors(doc *ast.Document) (colors []lsp.Color) {
 	ast.Walk(doc, func(node ast.Node, _ int) ast.StopCode {
 		str, ok := node.(*ast.String)
-		if !ok || str.Raw == "" || !klarast.HexColorRegex.MatchString(str.Raw) {
+		if !ok || str.Raw == "" || !klar.HexColorRegex.MatchString(str.Raw) {
 			return ast.ContinueWalk
 		}
-		if color := klarast.ParseHex(str.Raw); color != nil {
+		if color := klar.ParseHex(str.Raw); color != nil {
 			colors = append(colors, *color)
 		}
 		return ast.ContinueWalk

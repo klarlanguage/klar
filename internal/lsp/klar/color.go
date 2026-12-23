@@ -1,4 +1,4 @@
-package klarast
+package klar
 
 import (
 	"regexp"

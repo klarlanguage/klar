@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/klarlanguage/klar/internal/analysis"
 	klarast "github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/build"
 	"github.com/klarlanguage/klar/internal/klarerrs"
@@ -17,6 +18,7 @@ import (
 
 type FileSystem struct {
 	// Files don't contain URI schemes
+	// TODO: Probably include full URIs in keys
 	Files map[string]*File
 }
 
@@ -36,6 +38,10 @@ type KlarFile struct {
 	ModulePath  string            // TODO: Not needed if Module != nil
 	Diagnostics []*klarerrs.Error // Errors and warnings
 }
+
+func (f *KlarFile) KlarAST() *klarast.Program       { return f.AST }
+func (f *KlarFile) CheckedModule() *analysis.Module { return f.Module.Module }
+func (f *KlarFile) KlarModulePath() string          { return f.ModulePath }
 
 type KlonFile struct {
 	AST         *klonast.Document

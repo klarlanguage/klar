@@ -125,6 +125,9 @@ func (s *Server) sendError(msg string, id rpc.ID, code rpc.ErrorCode) {
 		Result:  nil,
 		Error:   &rpc.ResponseError{Code: code, Message: msg},
 	}
+	if s.logEnabled() {
+		s.Error(msg, slog.Any("requestID", id), slog.Any("code", rpcMsg.Error.Code))
+	}
 	b, err := rpc.Encode(rpcMsg)
 	if err == nil {
 		_, err = s.out.Write(b)
@@ -154,9 +157,9 @@ func (s *Server) sendNotification(method rpc.Method, params any) (ok bool) {
 	return true
 }
 
-func (s *Server) showMessageToUser(typ lsp.MessageType, msg string) {
+func (s *Server) showMessageToUser(msgType lsp.MessageType, msg string) {
 	s.sendNotification("window/showMessage", lsp.ShowMessageParams{
-		Type: typ, Message: msg,
+		Type: msgType, Message: msg,
 	})
 }
 

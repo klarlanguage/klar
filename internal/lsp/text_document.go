@@ -4,8 +4,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/klarlanguage/klar/internal/lsp/klarast"
+	"github.com/klarlanguage/klar/internal/lsp/klar"
 	"github.com/klarlanguage/klar/internal/lsp/klon"
+	"github.com/klarlanguage/klar/internal/ranges"
 	"github.com/klarlanguage/klar/pkg/lsp"
 	"github.com/klarlanguage/klar/pkg/lsp/rpc"
 )
@@ -15,15 +16,15 @@ func (s *Server) didOpen(params lsp.DidOpenTextDocumentParams) {
 	path := StripScheme(td.Uri)
 	s.fs.WriteFile(path, []byte(td.Text))
 	// Set the language to either Klar or Klon
-	file := s.fs.Files[path]
-	file.SetLanguage(td.LanguageId)
+	f := s.fs.Files[path]
+	f.SetLanguage(td.LanguageId)
 
 	// Compile
-	if file.IsKlar() {
+	if f.IsKlar() {
 		s.loadPackageFor(path)
 		// The module may have been typechecked as a dependency, so don't
 		// recompile unless it has changed (didChange)
-		if kf := file.Klar; kf.Module == nil || kf.Module.Module == nil {
+		if kf := f.Klar; kf.Module == nil || kf.Module.Module == nil {
 			s.compileKlarModule(kf.ModulePath)
 		}
 	} else {
@@ -31,15 +32,13 @@ func (s *Server) didOpen(params lsp.DidOpenTextDocumentParams) {
 	}
 	s.Debug(
 		"Opened file",
-		slog.String("uri", string(td.Uri)), slog.String("language", string(td.LanguageId)),
+		slog.String("uri", string(td.Uri)),
+		slog.String("language", string(td.LanguageId)),
 	)
 }
 
-var zeroRange = lsp.Range{lsp.Position{0, 0}, lsp.Position{0, 0}}
-
 func (s *Server) didChange(params lsp.DidChangeTextDocumentParams) {
-	td := params.TextDocument
-	path := StripScheme(td.Uri)
+	path := StripScheme(params.TextDocument.Uri)
 	for _, change := range params.ContentChanges {
 		// In our capabilities (see [Server.getCapabilities]), we said we
 		// support full document changes
@@ -49,7 +48,9 @@ func (s *Server) didChange(params lsp.DidChangeTextDocumentParams) {
 		var text string
 		if change.Curr() == 0 {
 			partial := change.A()
-			if partial.Range != zeroRange {
+			// Note that the range 0:0-0:0 isn't considered zero, and can refer to the
+			// first character in the file
+			if partial.Range != (lsp.Range{lsp.Position{0, 0}, lsp.Position{0, 0}}) {
 				if s.logEnabled() {
 					s.Error(fmt.Sprintf(
 						"textDocument/didChange: change must not be partial: got range %+v",
@@ -64,6 +65,8 @@ func (s *Server) didChange(params lsp.DidChangeTextDocumentParams) {
 		}
 		s.fs.WriteFile(path, []byte(text))
 	}
+
+	// Recheck the file
 	if file := s.fs.Files[path]; file.IsKlar() {
 		// s.loadPackageFor(path)
 		s.compileKlarModule(file.Klar.ModulePath)
@@ -72,6 +75,41 @@ func (s *Server) didChange(params lsp.DidChangeTextDocumentParams) {
 		s.compileKlonFile(path)
 	}
 	// It would be terrible to log each change
+}
+
+func (s *Server) hover(id rpc.ID, params lsp.HoverParams) {
+	filePath := StripScheme(params.TextDocument.Uri)
+	f := s.fs.Files[filePath]
+	if f.PosMapper == nil {
+		f.makePositionMap()
+	}
+	pos := s.toASTPosition(params.Position, filePath)
+
+	var (
+		content string
+		rang    ranges.Range
+		err     error
+	)
+	if f.IsKlar() {
+		content, rang, err = klar.Hover(pos, f.Klar)
+	} else {
+		content, rang, err = klon.Hover(pos, f.Klon.AST)
+	}
+
+	// Response: [lsp.Hover] | null
+	switch {
+	case err != nil:
+		s.sendError(err.Error(), id, rpc.InternalError)
+	case content == "":
+		s.sendResponse(nil, id)
+	default:
+		s.sendResponse(lsp.Hover{
+			Range: new(s.toLSPRange(rang, filePath)),
+			Contents: rpc.Union3[lsp.MarkupContent, lsp.MarkedString, []lsp.MarkedString]{
+				lsp.MarkupContent{Kind: lsp.MarkupMarkdown, Value: content},
+			},
+		}, id)
+	}
 }
 
 func (s *Server) documentColor(id rpc.ID, td lsp.TextDocumentIdentifier) {
@@ -84,9 +122,8 @@ func (s *Server) documentColor(id rpc.ID, td lsp.TextDocumentIdentifier) {
 		return
 	}
 	var colors []lsp.Color
-	// TODO: Fix AST walker. It is currently panicking
 	if false && file.IsKlar() {
-		colors = klarast.GetColors(file.Klar.AST)
+		colors = klar.GetColors(file.Klar.AST)
 	} else if !file.IsKlar() {
 		colors = klon.GetColors(file.Klon.AST)
 	}
