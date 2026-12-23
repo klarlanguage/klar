@@ -8,8 +8,7 @@
         "checkJs": true,
         "types": ["bun"],
         "lib": ["ESNext"],
-        // TODO: Change this to ES2026 once TypeScript 7.1 is released
-        "target": "es2025",
+        "target": "es2026",
         "allowImportingTsExtensions": true,
     },
     "include": ["./scripts"],

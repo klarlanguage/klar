@@ -1,7 +1,7 @@
 {
     "compilerOptions": {
-        "lib": ["ESNext"],
-        "target": "ESNext",
+        "lib": ["ES2025"],
+        "target": "ES2025",
         "skipLibCheck": true,
         "noEmit": true,
         "allowJs": true,
