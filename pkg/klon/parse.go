@@ -1,6 +1,7 @@
 package klon
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -502,7 +503,17 @@ func (rd *reader) parseBracedObject(lc Token) ast.Value {
 		if dashes < rd.depth {
 			break
 		}
-		fields = append(fields, field.(*ast.Field))
+		switch field := field.(type) {
+		case *ast.Field:
+			fields = append(fields, field)
+		case *ast.ArrowRef:
+			fields = append(fields, &ast.Field{Arrow: field})
+		default:
+			panic(fmt.Sprintf(
+				"expected parseEntry to return *ast.Field or *ast.ArrowRef in braced object, got %T",
+				field,
+			))
+		}
 
 		if curr := rd.currTok(); curr.Kind != RightCurly {
 			if curr.Kind != Comma && curr.Kind != Newline {
