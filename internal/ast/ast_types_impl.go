@@ -54,9 +54,7 @@ func (ObjectPipeline) expr()       {}
 func (ForExpression) expr()        {}
 func (StructDotInit) expr()        {}
 func (GoExpression) expr()         {}
-func (AwaitExpression) expr()      {}
 func (RelationalExpression) expr() {}
-func (TryExpression) expr()        {}
 func (AssertExpression) expr()     {}
 func (StringTypeMatch) expr()      {}
 func (AsExpression) expr()         {}

@@ -35,7 +35,7 @@ func (p *Parser) handleNUD(kind lexer.TokenType) (res ast.Expression, handled bo
 		res = p.ParseNil()
 
 	// Prefix/Unary
-	case lexer.Not, lexer.Minus:
+	case lexer.Not, lexer.Minus, lexer.Await, lexer.Try:
 		res = p.ParseUnaryExpression()
 	// Group or tuple
 	case lexer.LeftParenthesis:
@@ -64,10 +64,6 @@ func (p *Parser) handleNUD(kind lexer.TokenType) (res ast.Expression, handled bo
 
 	case lexer.Go:
 		res = p.ParseGoExpression()
-	case lexer.Await:
-		res = p.ParseAwaitExpression()
-	case lexer.Try:
-		res = p.ParseTryExpression()
 	case lexer.Ellipsis:
 		if !p.isWhenPattern() {
 			return nil, false

@@ -90,6 +90,10 @@ func (i Identifier) SetPos(start, end lexer.Position) {}
 // Walk implements [Node].
 func (i Identifier) Walk(v Visitor, c *Cursor) StopCode { return walkFields(v, i, c) }
 
+// IsNil implements [Node]. IsNil is i.IsZero()
+func (i Identifier) IsNil() bool { return i.IsZero() }
+
+// Equal implements [Node].
 func (a Identifier) Equal(b2 Node) bool {
 	b, ok := b2.(Identifier)
 	return ok && a.Name == b.Name

@@ -12,7 +12,6 @@ import (
 func (g *Generator) convertExpression(expr ast.Expression, b *block) jsir.Expression {
 	switch expr := expr.(type) {
 	case *ast.AssertExpression:
-	case *ast.AwaitExpression:
 	case *ast.BinaryExpression:
 		return &jsir.BinaryExpression{
 			Left:     g.convertExpression(expr.Left, b),
@@ -97,7 +96,6 @@ func (g *Generator) convertExpression(expr ast.Expression, b *block) jsir.Expres
 			}
 		}
 		return &jsir.Symbol{name}
-	case *ast.TryExpression:
 	case *ast.TupleLiteral:
 		// Tuples are converted into JavaScript arrays
 		items := make([]jsir.Expression, len(expr.Values))

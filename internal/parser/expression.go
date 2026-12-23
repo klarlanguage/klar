@@ -44,10 +44,31 @@ func (p *Parser) ParseBinaryExpression(left ast.Expression, bp BindingPower) *as
 	}
 }
 
-// Currently, '-' and '!' are the only unary operators.
+// '-', '!', and 'await' are the only unary operators.
 func (p *Parser) ParseUnaryExpression() *ast.UnaryExpression {
 	op := p.Advance()
+	// Invalid try-catch block: try {}
+	if op.Kind == lexer.Try && p.CurrKind() == lexer.LeftCurlyBrace {
+		p.ErrorLabelled(
+			klarerrs.Token(klarerrs.ErrTryBlock, p.Curr()),
+			"Klar doesn't have try-catch",
+		)
+		p.ParseBlock() // Just parse it
+		return &ast.UnaryExpression{
+			Operator: newOperator(op),
+			Right:    &ast.BadExpression{},
+		}
+	}
 	right := p.ParseExpression(UnaryBindingPower)
+	if op.Kind == lexer.Try {
+		if _, ok := right.(*ast.CallExpression); !ok {
+			p.ErrorLabelled(
+				klarerrs.Node(klarerrs.ErrMustBeFuncCall, right).
+					SetParam("expr", lexer.Try),
+				"This must be a function call",
+			)
+		}
+	}
 	return &ast.UnaryExpression{Operator: newOperator(op), Right: right}
 }
 
@@ -668,34 +689,6 @@ func (p *Parser) ParseGoExpression() *ast.GoExpression {
 		}
 		return g
 	}
-}
-
-func (p *Parser) ParseAwaitExpression() *ast.AwaitExpression {
-	p.Advance() // await
-	return &ast.AwaitExpression{Expression: p.ParseExpression(UnaryBindingPower)}
-}
-
-func (p *Parser) ParseTryExpression() *ast.TryExpression {
-	p.Advance() // try
-	t := &ast.TryExpression{}
-	// Invalid try-catch block: try {}
-	if p.CurrKind() == lexer.LeftCurlyBrace {
-		p.ErrorLabelled(
-			klarerrs.Token(klarerrs.ErrTryBlock, p.Curr()),
-			"Klar doesn't have try-catch",
-		)
-		p.ParseBlock() // Just parse it
-		return t
-	}
-	t.Expression = p.ParseExpression(UnaryBindingPower)
-	if _, ok := t.Expression.(*ast.CallExpression); !ok {
-		p.ErrorLabelled(
-			klarerrs.Node(klarerrs.ErrMustBeFuncCall, t.Expression).
-				SetParam("expr", lexer.Try),
-			"This must be a function call",
-		)
-	}
-	return t
 }
 
 func (p *Parser) ParseAssertExpression(left ast.Expression) *ast.AssertExpression {

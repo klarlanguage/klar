@@ -18,9 +18,12 @@ type Node interface {
 	// Returns whether the node is equal to b, disregarding [BaseNode]s and positions.
 	Equal(b Node) bool
 	// Recursively visits the node's non-nil fields of type [Node], calling v for
-	// each descendant's [Cursor]. v's [StopCode] can be returned to control how\
+	// each descendant's [Cursor]. v's [StopCode] can be returned to control how
 	// descendants are walked, including stopping early.
 	Walk(v Visitor, parent *Cursor) StopCode
+	// Returns whether the underlying type is nil. Most Nodes are implemented by
+	// pointers, and the Node != nil even if the underlying type is a nil pointer.
+	IsNil() bool
 }
 
 // All EOS-terminated statement AST tokens implement the Statement interface.

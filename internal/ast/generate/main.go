@@ -6,6 +6,7 @@ import (
 	"go/types"
 	"log"
 	"os"
+	"sync"
 	"text/template"
 )
 
@@ -16,29 +17,33 @@ type (
 )
 
 var generators = []Generator{
-	GenerateEqual, GenerateWalk,
+	GenerateEqual, GenerateWalk, GenerateIsNil,
 }
 
-var outputs = []string{"equal_nodes.go", "walk_nodes.go"}
+var outputs = []string{"equal_nodes.go", "walk_nodes.go", "is_nil_nodes.go"}
 
 func main() {
 	nodes, pkg, err := GetASTNodes()
 	if err != nil {
 		log.Fatalf("failed to get AST nodes: %v", err)
 	}
+	var wg sync.WaitGroup
 	for i, gen := range generators {
-		buf := &bytes.Buffer{}
-		if err := gen(buf, nodes, pkg); err != nil {
-			log.Fatalf("generator #%d failed: %v", i, err)
-		}
-		formatted, err := format.Source(buf.Bytes())
-		if err != nil {
-			log.Fatalf("failed to format file %s: %v", outputs[i], err)
-		}
-		if err := os.WriteFile(outputs[i], formatted, 0o644); err != nil {
-			log.Fatalf("failed to write file %s: %v", outputs[i], err)
-		}
+		wg.Go(func() {
+			buf := &bytes.Buffer{}
+			if err := gen(buf, nodes, pkg); err != nil {
+				log.Fatalf("generator #%d failed: %v", i, err)
+			}
+			formatted, err := format.Source(buf.Bytes())
+			if err != nil {
+				log.Fatalf("failed to format file %s: %v", outputs[i], err)
+			}
+			if err := os.WriteFile(outputs[i], formatted, 0o644); err != nil {
+				log.Fatalf("failed to write file %s: %v", outputs[i], err)
+			}
+		})
 	}
+	wg.Wait()
 }
 
 var templateFuncs = template.FuncMap{

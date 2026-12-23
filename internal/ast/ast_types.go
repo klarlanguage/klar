@@ -131,8 +131,8 @@ type BinaryExpression struct {
 }
 
 type UnaryExpression struct {
-	Operator Operator // [lexer.Minus] or [lexer.Not]
-	Right    Expression
+	Operator Operator   // [lexer.Minus], [lexer.Not], [lexer.Try], or [lexer.Await]
+	Right    Expression // If Operator == [lexer.Try], must be a function call
 	BaseNode
 }
 
@@ -144,7 +144,7 @@ type RelationalExpression struct {
 	Operators   []Operator // Should be len(Expressions) - 1
 }
 
-// [expr]!
+// [expr]!!
 type AssertExpression struct {
 	BaseNode
 	Expression Expression
@@ -338,16 +338,6 @@ type ForExpression struct {
 //	for [variables] in [iterator] [-> | = | += | -=] [value]
 //	for [variables] in [iterator] { block... }
 
-// Waits for one or more tasks to complete
-//
-//	await task
-//	await [t1, t2]
-//	await (t1, t2)
-type AwaitExpression struct {
-	BaseNode
-	Expression Expression
-}
-
 // Spawns an asynchronous task
 //
 //	go fn()
@@ -356,14 +346,6 @@ type GoExpression struct {
 	BaseNode
 	Expression Expression // Is a *CallExpression if valid
 	Body       *Block     // If block
-}
-
-// where 'fn' returns a Result, returns from the enclosing function if
-// it returns an error value. Only available in function bodies.
-// try fn() -- must be function call
-type TryExpression struct {
-	BaseNode
-	Expression Expression // Is a *CallExpression if valid
 }
 
 // Statements

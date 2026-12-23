@@ -9,34 +9,6 @@ import (
 
 func sortByOrder(a, b *Object) int { return cmp.Compare(a.Order, b.Order) }
 
-type mapObject map[string]*Object
-
-func (m *mapObject) Insert(obj *Object) (existing *Object) {
-	if *m == nil {
-		*m = make(mapObject)
-	}
-	if existing = (*m)[obj.Name]; existing != nil {
-		return
-	}
-	(*m)[obj.Name] = obj
-	return nil
-}
-
-func (m *mapObject) Set(name string, obj *Object) {
-	if *m == nil {
-		*m = make(mapObject)
-	}
-	(*m)[name] = obj
-}
-
-func (m *mapObject) ContainsName(name string) bool {
-	if *m == nil {
-		return false
-	}
-	_, ok := (*m)[name]
-	return ok
-}
-
 func quote(s string) string { return klarerrs.Quote(s) }
 
 func repeatWithItem[T any](item T, count int) []T {
@@ -113,8 +85,8 @@ func isConstant(t Type) bool {
 	return false
 }
 
-// If t isn't a constant, getConstExpr returns nil.
-func getConstExpr(t Type) *ConstExpr {
+// If t isn't a constant, ConstExprOf returns nil.
+func ConstExprOf(t Type) *ConstExpr {
 	switch t := t.(type) {
 	case *ConstExpr:
 		return t

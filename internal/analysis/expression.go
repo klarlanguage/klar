@@ -192,12 +192,8 @@ func (c *Checker) checkExpr(expr ast.Expression, t *Expr) *Expr {
 		c.checkStructDotInitExpr(expr, t)
 	case *ast.GoExpression:
 		c.checkGoExpr(expr, t)
-	case *ast.AwaitExpression:
-		c.checkAwaitExpr(expr, t)
 	case *ast.AssertExpression:
 		c.checkAssertExpr(expr, t)
-	case *ast.TryExpression:
-		c.checkTryExpr(expr, t)
 	// TODO: Report errors for these misplaced when-pattern syntax
 	// case *ast.Discard:
 	// case *ast.AsExpression:
@@ -427,8 +423,8 @@ func (c *Checker) checkGoExpr(expr *ast.GoExpression, t *Expr) {
 	t.Type = &Task{arg.Type}
 }
 
-func (c *Checker) checkAwaitExpr(expr *ast.AwaitExpression, t *Expr) {
-	arg := c.checkExprFrom(expr.Expression, t)
+func (c *Checker) checkAwaitExpr(expr *ast.UnaryExpression, t *Expr) {
+	arg := c.checkExprFrom(expr.Right, t)
 	errNotTask := func(typ Type) {
 		str := typ.String()
 		// TODO: Be more specific (ex. must be a list of Task)
@@ -591,10 +587,16 @@ func (c *Checker) checkUnaryExpr(expr *ast.UnaryExpression, t *Expr) {
 			c.fileError(err, t.Context.File)
 		}
 		t.Type = BoolType
+	case lexer.Await:
+		c.checkAwaitExpr(expr, t)
+		return
+	case lexer.Try:
+		c.checkTryExpr(expr, t)
+		return
 	default:
 		panic(fmt.Sprintf("unhandled unary operator: %q", expr.Operator))
 	}
-	if cnst := getConstExpr(rhs.Type); cnst != nil {
+	if cnst := ConstExprOf(rhs.Type); cnst != nil {
 		t.Type = ConstUnaryOp(cnst, expr.Operator.Kind)
 	}
 }
@@ -974,20 +976,20 @@ func makeAssertSafetyCommentRegex() {
 	}
 }
 
-func (c *Checker) checkTryExpr(expr *ast.TryExpression, t *Expr) {
+func (c *Checker) checkTryExpr(expr *ast.UnaryExpression, t *Expr) {
 	isREPL := c.Module.Flags.Has(REPLModule)
 	// Allow top-level 'try' expressions in REPL
 	if !t.stmtCtx.returnsAllowed() && !isREPL {
 		err := klarerrs.Node(klarerrs.ErrTryOutsideFunc, expr)
 		c.fileError(err, t.Context.File)
 	}
-	rhs := c.checkExprFrom(expr.Expression, t)
+	rhs := c.checkExprFrom(expr.Right, t)
 	if rhs.Kind() == InvalidType {
 		t.Type = InvalidType
 		return
 	}
 	if rhs.Kind() != KindResult {
-		err := klarerrs.Node(klarerrs.ErrNonResultInTry, expr.Expression)
+		err := klarerrs.Node(klarerrs.ErrNonResultInTry, expr.Right)
 		err.Label = "This has type " + quote(rhs.Type.String())
 		c.fileError(err, t.Context.File)
 		t.Type = rhs.Type

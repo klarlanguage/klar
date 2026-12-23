@@ -95,20 +95,6 @@ func (a *Attribute) Equal(b2 Node) bool {
 	return true
 }
 
-func (a *AwaitExpression) Equal(b2 Node) bool {
-	b, ok := b2.(*AwaitExpression)
-	if !ok {
-		return false
-	}
-	if a == nil || b == nil {
-		return a == b
-	}
-	if a.Expression != nil && b.Expression != nil && !a.Expression.Equal(b.Expression) {
-		return false
-	}
-	return true
-}
-
 func (a *BadExpression) Equal(b2 Node) bool {
 	b, ok := b2.(*BadExpression)
 	if !ok {
@@ -1313,20 +1299,6 @@ func (a *TagDeclaration) Equal(b2 Node) bool {
 		return false
 	}
 	if !EqualNodeSlices(a.InheritedTypes, b.InheritedTypes) {
-		return false
-	}
-	return true
-}
-
-func (a *TryExpression) Equal(b2 Node) bool {
-	b, ok := b2.(*TryExpression)
-	if !ok {
-		return false
-	}
-	if a == nil || b == nil {
-		return a == b
-	}
-	if a.Expression != nil && b.Expression != nil && !a.Expression.Equal(b.Expression) {
 		return false
 	}
 	return true

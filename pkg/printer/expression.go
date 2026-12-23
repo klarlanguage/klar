@@ -38,9 +38,6 @@ func (p *printer) printExpression(expr ast.Expression) {
 		p.printExpression(expr.Expression)
 		op := lexer.NotNot.String()
 		p.writeStringAt(op, expr.Range.End.Sub(0, uint32(len(op))))
-	case *ast.AwaitExpression:
-		p.writeStringAt(lexer.Await.String(), expr.Range.Start)
-		p.printExpression(expr.Expression)
 	case *ast.GoExpression:
 		p.writeStringAt(lexer.Go.String(), expr.Range.Start)
 		if expr.Body != nil {

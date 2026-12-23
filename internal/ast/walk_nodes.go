@@ -22,10 +22,6 @@ func (n *Attribute) Walk(v Visitor, c *Cursor) StopCode {
 	return walkFields(v, n, c, walkField{1, n.Name}, walkSlice[*CallParam]{3, n.Args})
 }
 
-func (n *AwaitExpression) Walk(v Visitor, c *Cursor) StopCode {
-	return walkFields(v, n, c, walkField{1, n.Expression})
-}
-
 func (n *BadExpression) Walk(v Visitor, c *Cursor) StopCode {
 	return walkFields(v, n, c, walkField{1, n.Value})
 }
@@ -288,10 +284,6 @@ func (n *Symbol) Walk(v Visitor, c *Cursor) StopCode {
 
 func (n *TagDeclaration) Walk(v Visitor, c *Cursor) StopCode {
 	return walkFields(v, n, c, walkField{0, n.Identifier}, walkSlice[Type]{1, n.InheritedTypes})
-}
-
-func (n *TryExpression) Walk(v Visitor, c *Cursor) StopCode {
-	return walkFields(v, n, c, walkField{1, n.Expression})
 }
 
 func (n *TupleLiteral) Walk(v Visitor, c *Cursor) StopCode {

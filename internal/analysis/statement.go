@@ -364,7 +364,7 @@ func (c *Checker) checkReturnStmt(stmt *ast.ReturnStatement, sctx *stmtContext) 
 		c.checkExpr(stmt.Value, e)
 		pos = stmt.Value.GetRange()
 		// 'return try ...' is redundant, similar to an error check as a return value
-		if try, ok := stmt.Value.(*ast.TryExpression); ok {
+		if try, ok := stmt.Value.(*ast.UnaryExpression); ok && try.Operator.Kind == lexer.Try {
 			tryRange := ranges.Offset(try.Range.Start, 0, uint32(len("try")))
 			warn := klarerrs.Range(klarerrs.WarnRedundantReturnTry, tryRange).MarkWarning()
 			warn.Label = "This 'try' is redundant"
@@ -705,12 +705,14 @@ func (c *Checker) isIterable(t Type, numVars int) (varTypes []Type, err *klarerr
 func isAllowedAsStmt(expr ast.Expression) bool {
 	switch expr := expr.(type) {
 	case *ast.WhenExpression, *ast.CallExpression, *ast.GoExpression,
-		*ast.AwaitExpression, *ast.TryExpression, *ast.AssertExpression,
-		*ast.PipelineExpression:
+		*ast.AssertExpression, *ast.PipelineExpression:
 		return true
 	case *ast.ObjectPipeline:
 		_, isAssign := expr.Steps[len(expr.Steps)-1].(*ast.AssignmentStatement)
 		return !isAssign
+	case *ast.UnaryExpression:
+		op := expr.Operator.Kind
+		return op == lexer.Await || op == lexer.Try
 	case *ast.BadExpression:
 		panic("typechecking invalid AST")
 	default:

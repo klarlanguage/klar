@@ -1,5 +1,8 @@
 package ast
 
+// TODO: A lot of this will be useful for Klon ASTs. We could maybe make [Cursor]
+// generic so Klon and Klar ASTs can use different Node interfaces.
+
 // A Visitor is a function that is called for each node in the AST.
 //
 // A [StopCode] can be returned to control how parent and child nodes are
@@ -157,6 +160,7 @@ childrenLoop:
 				cursorList: &cursorList{index: i, prev: prevItem},
 				node:       li,
 			}
+			prevItem = c
 			// TODO: Provide next to c.cursorList, and check if these stop codes
 			// are doing the right thing
 			switch li.Walk(v, c) {
@@ -170,19 +174,17 @@ childrenLoop:
 				return ContinueWalk
 			case ContinueWalk:
 			}
-			prevItem = c
 		}
 	}
 	return ContinueWalk
 }
 
-// isNilNode reports whether n is nil or a zero [Identifier].
+// isNilNode reports whether n is nil.
 func isNilNode(n Node) bool {
-	switch n := n.(type) {
-	case *Identifier:
-		return n == nil
-	case Identifier:
-		return n.IsZero()
+	// A value [Identifier] implements [Node], so calling its methods on
+	// a nil pointer panics.
+	if id, ok := n.(*Identifier); ok {
+		return id == nil
 	}
-	return n == nil
+	return n == nil || n.IsNil()
 }
