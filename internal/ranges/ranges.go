@@ -66,8 +66,11 @@ func (r Range) PosIn(p Position) bool {
 	if p.Line < r.Start.Line || p.Line > r.End.Line {
 		return false
 	}
-	if p.Line == r.Start.Line && p.Line == r.End.Line {
-		return p.Col >= r.Start.Col && p.Col < r.End.Col
+	if p.Line == r.Start.Line && p.Col < r.Start.Col {
+		return false
+	}
+	if p.Line == r.End.Line && p.Col >= r.End.Col {
+		return false
 	}
 	return true
 }
