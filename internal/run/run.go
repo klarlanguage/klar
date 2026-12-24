@@ -37,7 +37,7 @@ func compile(parser build.Parser, fileName string) (*build.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := build.NewCompiler(build.ModRun, cwd)
+	c := build.NewCompiler(build.ModeRun, cwd)
 	c.Parser = parser
 	if p, ok := parser.(*build.StaticParser); ok {
 		p.SetFallbackCwd(cwd)

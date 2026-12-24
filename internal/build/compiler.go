@@ -82,7 +82,7 @@ type BuildMode int
 
 const (
 	ModeBuild   BuildMode = iota // Full compilation
-	ModRun                       // Build to cache only
+	ModeRun                      // Build to cache only
 	ModeAnalyze                  // Typed AST only: test, typecheck, LSP
 	ModeParse                    // Untyped + resolved AST: format
 	ModeTest                     // Resolve test files
