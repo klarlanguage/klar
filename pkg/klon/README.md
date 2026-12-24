@@ -60,5 +60,10 @@ See [../../samples/basic/all.klon](https://github.com/klarlanguage/klar/tree/mai
     rules:
         - fileNaming: true { basedOnTypes: false }
     ```
+- Interface for types that can:
+    - Serialize directly to an encoder (`json.MarshalerTo` in JSON v2)
+    - Unmarshall directly from a decoder (`json.UnmarshalerFrom`)
+- Functions that unmarshallers can use to expect a certain node type, or return a type error
+- Allow setting marshallers/unmarshallers for specific types, similar to `json.WithMarshalers` and `WithUnmarshalers`
 
 ## Architecture
