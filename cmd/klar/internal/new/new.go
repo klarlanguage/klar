@@ -104,6 +104,8 @@ func runWizard(c *argparse.Parser) (info createInfo) {
 		opts[addon.label] = c.Flag(addon.cliFlag).Bool()
 	}
 	form.Checkboxes("What else would you'd like in your project?", "", opts, false)
+	// TODO: Give users the option to copy/symlink a global klar.format or klar.lint
+	// config into their project
 	for _, addon := range addons {
 		if on := opts[addon.label]; on {
 			info.flags |= addon.option
