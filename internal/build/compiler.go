@@ -12,7 +12,7 @@ import (
 
 	"github.com/klarlanguage/klar/internal/analysis"
 	"github.com/klarlanguage/klar/internal/ast"
-	"github.com/klarlanguage/klar/internal/build/logger"
+	"github.com/klarlanguage/klar/internal/logger"
 	"github.com/klarlanguage/klar/internal/cli/ansi"
 	"github.com/klarlanguage/klar/internal/config/glaslock"
 	"github.com/klarlanguage/klar/internal/config/glaspack"
