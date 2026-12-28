@@ -53,18 +53,26 @@ func (pkc *PackageCompiler) TypeCheckModule(
 // contains options from klar.build and the parent package's manifest.
 func (pkc *PackageCompiler) getCheckerOptions(mod *Module) *analysis.Options {
 	var checkerOptions *klarbuild.CheckerOptions
-	if pkc.KlarBuild != nil {
-		checkerOptions = pkc.KlarBuild.Checker
+	if mod.KlarBuild != nil {
+		checkerOptions = mod.KlarBuild.Checker
 	}
-	opts := &analysis.Options{
+	// Analyze using the module's/package's minimum allowed compiler version
+	var klarVersion version.Version
+	if pkc.Manifest != nil {
+		klarVersion = pkc.Manifest.Klar.MinVersion()
+	}
+	if klarVersion.IsZero() {
+		klarVersion = cli.ParsedKlarVersion
+	}
+
+	return &analysis.Options{
 		CheckerOptions:       checkerOptions,
 		Targets:              pkc.Targets,
 		IsTest:               pkc.Mode == ModeTest,
 		MaxErrors:            MaxErrors,
-		KlarVersion:          version.Version{}, // TODO: [version.Specifier].Min()
+		KlarVersion:          klarVersion,
 		EnforceTargetSupport: pkc.EnforceTargetSupport,
 	}
-	return opts
 }
 
 // Pool of [analysis.Checker] objects (similar to [parsePool])

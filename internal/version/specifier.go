@@ -65,6 +65,22 @@ func (s Specifier) String() string {
 	return s.specComponent.String()
 }
 
+// MinVersion returns the minimum version required to satisfy the specifier.
+// If the specifier requires any version or the latest version, MinVersion
+// returns the zero [Version].
+func (s Specifier) MinVersion() Version {
+	switch c := s.specComponent.(type) {
+	case *latestComponent, *anyComponent:
+		return Version{}
+	case *rangeComponent:
+		return c.min
+	case *modifierComponent:
+		return c.version
+	default:
+		panic(fmt.Sprintf("unhandled specComponent: %T", c))
+	}
+}
+
 // Components
 // ==========
 
@@ -78,10 +94,10 @@ type specComponent interface {
 type modifier int
 
 const (
-	exactly modifier = iota // =
-	from                    // +
-	sameMajor
-	sameMinor
+	exactly   modifier = iota // =
+	from                      // +
+	sameMajor                 // A.x
+	sameMinor                 // A.B.x
 )
 
 // TODO: update for consistency OR look at preferred formats for String()

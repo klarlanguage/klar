@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/klarlanguage/klar/internal/ast"
+	"github.com/klarlanguage/klar/internal/config"
 	"github.com/klarlanguage/klar/internal/config/glaspack"
 	"github.com/klarlanguage/klar/internal/module"
 	"github.com/klarlanguage/klar/internal/module/imports"
@@ -256,6 +257,7 @@ func (ld *Loader) ResolveInputModules() (modules []*Module, klarFiles int, err e
 			Path:       ld.Path,
 			Programs:   map[string]*ast.Program{name: nil},
 			SingleFile: true,
+			KlarBuild:  ld.Input.KlarBuild,
 		}}, 1, nil
 	case KindStdin:
 		ld.Info("Resolved file from stdin")
@@ -264,10 +266,11 @@ func (ld *Loader) ResolveInputModules() (modules []*Module, klarFiles int, err e
 			Programs:   map[string]*ast.Program{stdinName: nil},
 			SingleFile: true,
 			Stdin:      true,
+			KlarBuild:  ld.Input.KlarBuild,
 		}}, 1, nil
 	case KindModule:
 		ld.Info("Resolving input module", slog.String("modulePath", ld.Path))
-		klarFiles, err = ld.loadModulesInDir(ld.Path, &modules, 0)
+		klarFiles, err = ld.loadModulesInDir(ld.Path, &modules, 0, ld.Input.KlarBuild)
 	}
 	if klarFiles == 0 && ld.Root && err == nil {
 		// This error isn't shown when compiling imported dependencies. If a
@@ -278,22 +281,36 @@ func (ld *Loader) ResolveInputModules() (modules []*Module, klarFiles int, err e
 	return
 }
 
-// loadModulesInDir reads the contents of dir, assigning dir to a [*File] with
-// dir's contents groupd by submodules (directories), Klar files, and assets
-// (non-Klar files). loadModulesInDir reports an error if it encounters a
-// submodule when depth is [MaxModuleDepth], per the Klar Project Structure spec.
+// loadModulesInDir reads the contents of dir, appending the resolved child modules
+// and nested modules into modules. loadModulesInDir reports an error if it encounters
+// a submodule when depth is [MaxModuleDepth], per the Klar Project Structure spec.
+//
+// parentKlarBuild is used as the resolved modules' [Module.KlarBuild]
+// configurations if they don't have their own; it may be nil.
 func (ld *Loader) loadModulesInDir(
-	dir string, modules *[]*Module, depth int,
+	dir string, modules *[]*Module, depth int, parentKlarBuild *KlarBuildConfig,
 ) (klarFiles int, err error) {
 	items, err := ld.FS.ReadDir(dir)
 	if err != nil {
 		return klarFiles, &FilesystemError{"read", dir, err}
 	}
 	m := &Module{
-		Path:     dir,
-		Programs: make(map[string]*ast.Program, len(items)),
+		Path:      dir,
+		Programs:  make(map[string]*ast.Program, len(items)),
+		KlarBuild: parentKlarBuild,
+	}
+	// Parse any module-level klar.build configuration
+	_, kb, err := config.ResolveAndMerge(
+		&parentKlarBuild, module.BuildFile, dir, ld.parseKlarBuild,
+	)
+	if err != nil {
+		return klarFiles, err
+	}
+	if kb != nil {
+		m.KlarBuild = kb
 	}
 	*modules = append(*modules, m)
+
 	for _, d := range items {
 		name := d.Name()
 		path := dir + sep + name
@@ -304,7 +321,7 @@ func (ld *Loader) loadModulesInDir(
 				return
 			}
 			ld.Info("Resolving submodule", slog.String("modulePath", path))
-			n, err := ld.loadModulesInDir(path, modules, depth+1)
+			n, err := ld.loadModulesInDir(path, modules, depth+1, parentKlarBuild)
 			klarFiles += n
 			if err != nil {
 				return klarFiles, err
@@ -381,13 +398,14 @@ func (ld *Loader) loadPackageModules(path string, nesting bool) (
 			// The only Klar project directories that contain buildable modules,
 			// inclding shared/, other than src/
 			ld.Debug("Resolving modules in", slog.String("path", fullPath))
-			n, err := ld.loadModulesInDir(fullPath, &modules, 0)
+			// TODO: Resolve a klar.build config for the package
+			n, err := ld.loadModulesInDir(fullPath, &modules, 0, nil)
 			klarFiles += n
 			if err != nil {
 				return modules, klarFiles, err
 			}
 		case module.SrcDir: // src
-			n, err := ld.loadSrcModules(fullPath, &modules)
+			n, err := ld.loadSrcModules(fullPath, &modules, nil)
 			klarFiles += n
 			if err != nil {
 				return modules, klarFiles, err
@@ -401,7 +419,9 @@ func (ld *Loader) loadPackageModules(path string, nesting bool) (
 	return modules, klarFiles, nil
 }
 
-func (ld *Loader) loadSrcModules(dir string, modules *[]*Module) (klarFiles int, err error) {
+func (ld *Loader) loadSrcModules(
+	dir string, modules *[]*Module, parentKlarBuild *KlarBuildConfig,
+) (klarFiles int, err error) {
 	items, err := ld.FS.ReadDir(dir)
 	if err != nil {
 		return klarFiles, &FilesystemError{"read", dir, err}
@@ -412,7 +432,7 @@ func (ld *Loader) loadSrcModules(dir string, modules *[]*Module) (klarFiles int,
 		switch {
 		case d.IsDir(): // Module
 			ld.Debug("Resolving module", slog.String("modulePath", path))
-			n, err := ld.loadModulesInDir(path, modules, 0)
+			n, err := ld.loadModulesInDir(path, modules, 0, parentKlarBuild)
 			klarFiles += n
 			if err != nil {
 				return klarFiles, err

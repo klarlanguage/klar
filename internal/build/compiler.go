@@ -12,12 +12,12 @@ import (
 
 	"github.com/klarlanguage/klar/internal/analysis"
 	"github.com/klarlanguage/klar/internal/ast"
-	"github.com/klarlanguage/klar/internal/logger"
 	"github.com/klarlanguage/klar/internal/cli/ansi"
 	"github.com/klarlanguage/klar/internal/config/glaslock"
 	"github.com/klarlanguage/klar/internal/config/glaspack"
 	"github.com/klarlanguage/klar/internal/config/klarbuild"
 	"github.com/klarlanguage/klar/internal/klarerrs"
+	"github.com/klarlanguage/klar/internal/logger"
 	"github.com/klarlanguage/klar/internal/module"
 	"github.com/klarlanguage/klar/internal/module/imports"
 	"github.com/klarlanguage/klar/internal/parser"
@@ -95,12 +95,14 @@ func (mode BuildMode) ShouldCodegen() bool {
 }
 
 type Input struct {
-	Path      string
-	Kind      InputKind
-	Manifest  *glaspack.Manifest
-	PkgInfo   *module.PackageInfo
-	Lockfile  *glaslock.Lockfile
-	KlarBuild *klarbuild.File // Deprecated: use [Module.KlarBuild]
+	Path     string
+	Kind     InputKind
+	Manifest *glaspack.Manifest
+	PkgInfo  *module.PackageInfo
+	Lockfile *glaslock.Lockfile
+	// Only if the input came from a klar.build config, or the input is a
+	// subpackage and the project root has a config.
+	KlarBuild *KlarBuildConfig
 	Targets   []target.Target
 }
 
@@ -120,12 +122,6 @@ type Module struct {
 	Failed      bool     // Has errors
 	sortedFiles []string // Don't access directly; use [Module.SortedFiles]()
 	KlarBuild   *KlarBuildConfig
-}
-
-type KlarBuildConfig struct {
-	*klarbuild.File
-	Path         string
-	warningModes map[klarerrs.Code]WarnLevel
 }
 
 func (m *Module) SortedFiles() []string {

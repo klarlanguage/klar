@@ -23,6 +23,8 @@ func (v Version) Part(n int) int {
 	return v.Parts[n]
 }
 
+func (v Version) IsZero() bool { return v.Parts == nil }
+
 type Build uint8
 
 // Higher is newer

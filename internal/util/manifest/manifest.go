@@ -41,6 +41,7 @@ func GetPackageInfo(dir string) *module.PackageInfo {
 		return err == nil
 	}
 	klonError := func(err error, path string) {
+		// TODO: Maybe make GetPackageInfo return an error instead of exiting
 		if klonErr, ok := err.(*klon.Error); ok {
 			PrintKlonError(path, klonErr)
 			cli.Exit(1)
