@@ -117,7 +117,8 @@ const (
 	ErrRedundantStrMatch   // Explicit type of String provided in string pattern match
 	ErrWhenTrueMismatch    // Cases of a 'when' block without subjects must have type Bool
 	ErrWhenSubjectRequired // Patterns with an implicit LHS require a 'when' subject
-	ErrNonCommonWhenVars   // Each pattern in a 'when' case must define the same variables
+	ErrUncommonWhenVars    // Each pattern in a 'when' case must define the same variables
+	ErrUncommonWhenVarType // A variable declared in 'when' cases must have a common type
 
 	// Call ====
 
@@ -374,7 +375,7 @@ func (e *Error) handleTypeError() string {
 	case ErrInvalidGenericCount:
 		return ""
 	case ErrNonBoolLogical:
-		return "Both operands of " + Quote(e.Name) + " must have type Bool"
+		return "Both operands of " + name + " must have type Bool"
 	case ErrMissingReturnInWhen:
 		return "Not all cases in this 'when' statement return"
 	case ErrInvalidAssignType:
@@ -392,10 +393,14 @@ func (e *Error) handleTypeError() string {
 	case ErrCantInferStringEnum:
 		return "I can't infer the value of this enum item because the other items don't have a consistent naming pattern"
 	case ErrNotANamespace:
-		return Quote(e.Name) + " isn't a namespace"
+		return name + " isn't a namespace"
 	case ErrUncommonReturnType:
 		return "The values returned by a function must have a common type"
 	case ErrInvalidInOperand:
-		return "The right-hand side of " + Quote(e.Name) + " must be a list, map, or String"
+		return "The right-hand side of " + name + " must be a list, map, or String"
+	case ErrUncommonWhenVars:
+		return name + " must be declared throughout all patterns in the 'when' case"
+	case ErrUncommonWhenVarType:
+		return name + " must be declared with a common type throughout all patterns in the 'when' case"
 	}
 }
