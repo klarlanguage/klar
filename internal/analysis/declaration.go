@@ -50,7 +50,7 @@ func (c *Checker) declareWithInfo(obj *Object, ctx *Context,
 	// Parse the attributes if any (top-level only)
 	if attrs != nil {
 		obj.attrs = c.parseAttributes(
-			*attrs, attrTargetKindOf(obj.info.node, obj.Public), obj.Range, obj.File,
+			attrs, attrTargetKindOf(obj.info.node, obj.Public), obj.Range, obj.File,
 		)
 		*attrs = (*attrs)[:0]
 	}
@@ -216,11 +216,19 @@ func (c *Checker) collectInitializers(ctx *Context, typeName string, inits []*Ov
 	// for initializers in other scopes to that function.
 	selfObj := ctx.Lookup(typeName)
 	if selfObj == nil {
-		selfObj = ctx.LookupRecursive(typeName)
-		if selfObj == nil {
+		if selfObj = ctx.LookupRecursive(typeName); selfObj == nil {
+			sugg, _ := suggestAlternative(typeName, ctx, suggestType)
+			// Don't suggest out-of-scope types
+			if sugg != nil && sugg.Context != ctx {
+				sugg = nil
+			}
+
 			// Undefined
 			for _, o := range inits {
 				err := klarerrs.Undefined(typeName, identRange(o.Object))
+				if sugg != nil {
+					addNameHint(err, sugg, err.Range, false)
+				}
 				c.fileError(err, o.File)
 			}
 			return
@@ -289,9 +297,16 @@ func (c *Checker) validateReceiver(name string, self *Object,
 	// - Object doesn't accept methods
 	switch {
 	case self == nil:
+		sugg, _ := suggestAlternative(name, methods[0].obj.Context, suggestType)
+		if sugg != nil && sugg.Context != methods[0].obj.Context {
+			sugg = nil
+		}
 		// Self type doesn't exist
 		for _, meth := range methods {
 			err := klarerrs.Undefined(name, selfRange(meth))
+			if sugg != nil {
+				addNameHint(err, sugg, err.Range, false)
+			}
 			c.fileError(err, meth.obj.File)
 		}
 	case isOtherScope:

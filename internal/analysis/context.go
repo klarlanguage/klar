@@ -23,6 +23,7 @@ type Context struct {
 	Attrs    map[ContextAttribute]any
 	Used     map[*Object]struct{}
 	File     FileID
+	Module   *Module
 }
 
 type Declaration struct {
@@ -34,6 +35,7 @@ type Declaration struct {
 func NewContext(parent *Context, fid FileID, flags ...Flag) *Context {
 	ctx := &Context{Parent: parent, Flags: parseFlags(flags), File: fid}
 	if parent != nil && parent != BuiltInContext {
+		ctx.Module = parent.Module
 		parent.Children = append(parent.Children, ctx)
 		ctx.index = len(parent.Children)
 	}
@@ -175,4 +177,9 @@ func (ctx *Context) Unused(yield func(*Object) bool) {
 			return
 		}
 	}
+}
+
+// If the ctx has an internal [FileID], FileContext returns a nil Context.
+func (ctx *Context) FileContext() *Context {
+	return ctx.Module.fileContext[ctx.File]
 }

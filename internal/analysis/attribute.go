@@ -54,15 +54,15 @@ const (
 	varAttrs         = nameAttr | externalAttr
 )
 
-// If len(attrs) == 0, parseAttributes returns nil.
-func (c *Checker) parseAttributes(attrs []*ast.Attribute,
+// If attrs == nil || len(*attrs) == 0, parseAttributes returns nil.
+func (c *Checker) parseAttributes(attrs *[]*ast.Attribute,
 	target attrTarget, nodeRange ranges.Range, fid FileID,
 ) *Attributes {
-	if len(attrs) == 0 {
+	if attrs == nil || len(*attrs) == 0 {
 		return nil
 	}
 	a := &Attributes{}
-	for _, stmt := range attrs {
+	for _, stmt := range *attrs {
 		c.parseAttribute(a, stmt, target, nodeRange, fid)
 	}
 	return a

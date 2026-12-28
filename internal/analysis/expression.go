@@ -303,7 +303,15 @@ func (c *Checker) checkSymbolExpr(s *ast.Symbol, allowType bool, t *Expr) {
 		fid  = t.Context.File
 	)
 	if obj == nil {
-		c.fileError(klarerrs.Undefined(name, s.Range), fid)
+		err := klarerrs.Undefined(name, s.Range)
+		suggestMode := suggestValue | suggestImport
+		if allowType {
+			suggestMode |= suggestType
+		}
+		if sugg, imported := suggestAlternative(name, t.Context, suggestMode); sugg != nil {
+			addNameHint(err, sugg, s.Range, imported)
+		}
+		c.fileError(err, fid)
 		return
 	}
 	// If the target value hasn't been completed yet, typecheck it

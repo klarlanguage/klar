@@ -87,7 +87,12 @@ func (c *Checker) parseTypeAlias(expr *ast.TypeAlias, ctx *Context, flags Flag) 
 	name := expr.Identifier
 	target := ctx.LookupRecursive(name)
 	if target == nil {
-		c.fileError(klarerrs.Undefined(name, expr.Range), ctx.File)
+		sugg, imported := suggestAlternative(name, ctx, suggestType|suggestImport)
+		err := klarerrs.Undefined(name, expr.Range)
+		if sugg != nil {
+			addNameHint(err, sugg, expr.Range, imported)
+		}
+		c.fileError(err, ctx.File)
 		return InvalidType
 	}
 	// If the target type hasn't been completed yet, typecheck it
@@ -130,7 +135,17 @@ func (c *Checker) parseQualifiedTypeAlias(expr *ast.QualifiedTypeAlias,
 	nsIdent := expr.Namespace
 	nsObj := ctx.LookupRecursive(nsIdent.Name)
 	if nsObj == nil {
-		c.fileError(klarerrs.Undefined(nsIdent.Name, nsIdent.Range()), ctx.File)
+		sugg, _ := suggestAlternative(nsIdent.Name, ctx, suggestValue)
+		if sugg != nil {
+			if _, ok := sugg.Type.(*Namespace); !ok {
+				sugg = nil
+			}
+		}
+		err := klarerrs.Undefined(nsIdent.Name, nsIdent.Range())
+		if sugg != nil {
+			addNameHint(err, sugg, nsIdent.Range(), false)
+		}
+		c.fileError(err, ctx.File)
 		return InvalidType
 	}
 	nsObj.Context.markUsed(nsObj) // Mark the namespace as used

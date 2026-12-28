@@ -412,6 +412,8 @@ func (c *Checker) checkWhenPattern(ws *whenSubject, expr ast.Expression) *WhenPa
 		// the subject isn't an enum, checkEnumLiteral also handles that and the
 		// mismatch will be reported later.
 		c.checkEnumLiteral(expr, pat.Expr)
+	case *ast.IndexExpression:
+	// TODO: May be an enum, a type, or a normal expression
 	case *ast.RestExpression:
 		// String match
 		//   ..."{word} " | "{word}\n"... | ..."{word}"... -> word
@@ -441,6 +443,7 @@ func (c *Checker) checkWhenPattern(ws *whenSubject, expr ast.Expression) *WhenPa
 		obj := pat.Type.(*Object)
 		switch {
 		case obj == nil:
+		// TODO: Undefined error may have already been reported
 			c.fileError(klarerrs.Undefined(expr.Identifier, expr.Range), ws.FileID())
 			pat.PatternKind, pat.Type = InvalidPattern, InvalidType
 			return pat
@@ -515,9 +518,17 @@ func (c *Checker) checkCommonPatternVars(opts []*WhenPattern) (vars map[string]W
 			if prev, ok := vars[name]; ok && prev.Type != InvalidType {
 				// Set the variable's type to the common type. If we have
 				// `"{a: String | Int}" | [a, nums...]`, `a` will be `String | Int`
+				oldPrevType := prev.Type
 				if prev.Type = CommonType(prev.Type, curr.Type); prev.Type == nil {
 					// Same variable declared across patterns with uncommon types
-					// TODO: Error
+					err := klarerrs.Range(klarerrs.ErrUncommonWhenVarType, curr.DeclRange)
+					err.AddHighlight(
+						"The previous case declared it as type "+quoteAka(oldPrevType),
+						prev.DeclRange,
+					)
+					err.Label = "This case declared it as " + quoteAka(curr.Type)
+					err.Name = name
+					c.fileError(err, opt.FileID())
 					prev.Type = InvalidType
 				}
 				vars[name] = prev
@@ -532,6 +543,9 @@ func (c *Checker) checkCommonPatternVars(opts []*WhenPattern) (vars map[string]W
 			continue
 		}
 		// TODO: Report an error
+		err := klarerrs.Range(klarerrs.ErrUncommonWhenVars, vars[name].DeclRange)
+		err.Name = name
+		c.fileError(err, opts[0].FileID())
 
 		// Set the result type to invalid
 		decl := vars[name]

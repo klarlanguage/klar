@@ -317,3 +317,18 @@ func HexToRGB(hex string) (r, g, b int) {
 	}
 	return int(r64), int(g64), int(b64)
 }
+
+func Min[T any, K cmp.Ordered](items []T, key func(T) K) T {
+	if len(items) == 0 {
+		panic("empty slice passed to Min")
+	}
+	var lowestItem *T
+	var lowestKey K
+	for _, item := range items {
+		itemKey := key(item)
+		if lowestItem == nil || itemKey < lowestKey {
+			lowestItem, lowestKey = &item, itemKey
+		}
+	}
+	return *lowestItem
+}

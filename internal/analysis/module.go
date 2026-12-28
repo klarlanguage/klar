@@ -31,7 +31,7 @@ func NewModule(
 	targets []target.Target,
 ) *Module {
 	ctx := NewContext(BuiltInContext, 0)
-	return &Module{
+	m := &Module{
 		Name:        name,
 		Path:        path,
 		ImportPath:  importPath,
@@ -39,6 +39,8 @@ func NewModule(
 		KlarVersion: klarVersion,
 		Context:     ctx,
 	}
+	ctx.Module = m
+	return m
 }
 
 // ImportPathString returns m's import path as a dot-separated path.

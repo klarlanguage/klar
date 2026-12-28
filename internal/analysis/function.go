@@ -481,9 +481,12 @@ func returnTypeMismatch(got, exp Type, gotRange, expRange ranges.Range) *klarerr
 	return err
 }
 
-func (c *Checker) parseGenerics(names []ast.Identifier, fid FileID, ctx *Context) []*Generic {
-	generics := make([]*Generic, len(names))
-	for i, param := range names {
+func (c *Checker) parseGenerics(names *[]ast.Identifier, fid FileID, ctx *Context) []*Generic {
+	if names == nil {
+		return nil
+	}
+	generics := make([]*Generic, len(*names))
+	for i, param := range *names {
 		genObj := NewObject(
 			param.Name, fid, param.Range(), c.Module, &TypeName{Name: param.Name},
 		)

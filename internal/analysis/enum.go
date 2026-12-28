@@ -104,8 +104,8 @@ func (c *Checker) checkEnumDecl(o *Object, node *ast.EnumDeclaration) {
 	fctx := o.LookupContext()
 	e := &Enum{
 		Name:      o.Name,
-		Items:     make([]*EnumItem, 0, len(node.Values)),
-		itemMap:   make(map[string]*EnumItem, len(node.Values)),
+		Items:     make([]*EnumItem, 0, len(node.Items)),
+		itemMap:   make(map[string]*EnumItem, len(node.Items)),
 		Generics:  c.parseGenerics(node.Generics, o.File, fctx),
 		Inherited: c.checkInheritedTypes(node.Inherited, KindEnum, fctx),
 	}
@@ -115,7 +115,7 @@ func (c *Checker) checkEnumDecl(o *Object, node *ast.EnumDeclaration) {
 	valueMap := make(map[any]*EnumItem)
 	// Value of [ConstValue.ConstValue](), or casing mode if [StringConst]
 	var firstValue any
-	for _, entry := range node.Values {
+	for _, entry := range node.Items {
 		ei := &EnumItem{Enum: e, Object: NewObject(
 			entry.Identifier.Name, o.File, entry.Range, o.Module, nil,
 		)}

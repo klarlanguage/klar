@@ -2,10 +2,13 @@ package analysis
 
 import (
 	"cmp"
+	"maps"
+	"slices"
 
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util"
 )
 
 // If stopParsing is passed to panic, the checker will immediately stop parsing.
@@ -235,4 +238,83 @@ func misplacedListRestError(kind Kind, expr ast.Expression) *klarerrs.Error {
 	err.Name = kind.String()
 	err.Label = "The parameter isn't variadic"
 	return err
+}
+
+type suggestMode uint8
+
+const (
+	suggestValue suggestMode = 1 << iota
+	suggestType
+	suggestImport
+	suggestValueOrType = suggestValue | suggestType
+)
+
+func suggestAlternative(name string, ctx *Context, mode suggestMode) (o *Object, imported bool) {
+	origName := name
+	optMap := make(map[string]*Object)
+	for ctx := ctx; ctx != nil; ctx = ctx.Parent {
+		for name, o := range ctx.Declarations {
+			if o.IsTypeName() {
+				if (mode & suggestType) == 0 {
+					continue
+				}
+			} else if mode&suggestValue == 0 || name == origName {
+				continue
+			} else if _, ok := optMap[name]; ok {
+				// Prioritize objects declared in a closer scope
+				continue
+			}
+			optMap[name] = o
+		}
+	}
+	suggestion := util.DidYouMean(name, slices.Collect(maps.Keys(optMap)))
+	if suggestion != "" {
+		return optMap[suggestion], false
+	}
+
+	if (mode & suggestImport) == 0 {
+		return nil, false
+	}
+	// If there aren't any local objects to recommend, try suggesting to add
+	// an unqualified import.
+	importOpMap := make(map[string]*Object)
+	fctx := ctx.FileContext()
+	for _, ns := range fctx.SortedDecls() {
+		ns, ok := ns.Type.(*Namespace)
+		if !ok {
+			continue
+		}
+		for name, o := range ns.Context.Declarations {
+			if !o.Public || name == origName {
+				continue
+			} else if o.IsTypeName() {
+				if (mode & suggestType) == 0 {
+					continue
+				}
+			} else if mode&suggestValue == 0 {
+				continue
+			} else if _, ok := optMap[name]; ok {
+				// If 2 modules export something with the same name, the one
+				// from the earlier imported module will be suggested
+				continue
+			}
+			importOpMap[name] = o
+		}
+	}
+	suggestion = util.DidYouMean(name, slices.Collect(maps.Keys(importOpMap)))
+	if suggestion != "" {
+		return importOpMap[suggestion], true
+	}
+	return nil, false
+}
+
+func addNameHint(e *klarerrs.Error,
+	suggObj *Object, r ranges.Range, isUnqualifiedImport bool,
+) {
+	if !isUnqualifiedImport {
+		e.Hintf("Did you mean '%s'?", suggObj.Name)
+		return
+	}
+	// TODO: Find the import statement to the file and show a diff with the
+	// object added as an unqualified import.
 }
