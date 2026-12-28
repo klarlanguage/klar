@@ -126,15 +126,15 @@ func (p *Parser) parseInheritedTypes() (inherited []ast.Type) {
 }
 
 func (p *Parser) ParseEnum(
-	typeName ast.Identifier, generics []ast.Identifier,
-	inherited []ast.Type, attrs []*ast.Attribute,
+	typeName ast.Identifier, generics *[]ast.Identifier,
+	inherited []ast.Type, attrs *[]*ast.Attribute,
 ) *ast.EnumDeclaration {
 	var (
 		items   []*ast.EnumItem
 		itemMap = make(map[string]struct{})
 	)
 	for p.WhileNot(lexer.RightCurlyBrace) {
-		if a := p.tryParseAttributes(); len(a) > 0 {
+		if a := p.tryParseAttributes(); a != nil {
 			attrs = a
 		}
 		p.Expect(lexer.Dot, noAdvance)
@@ -180,11 +180,15 @@ func (p *Parser) ParseEnum(
 		Identifier: typeName,
 		Generics:   generics,
 		Inherited:  inherited,
-		Values:     items,
+		Items:      items,
 	}
 }
 
-func (p *Parser) tryParseAttributes() (attrs []*ast.Attribute) {
+func (p *Parser) tryParseAttributes() *[]*ast.Attribute {
+	if p.CurrKind() != lexer.At {
+		return nil
+	}
+	attrs := []*ast.Attribute{}
 	for p.HasTokens() && p.CurrKind() == lexer.At {
 		attrs = append(attrs, p.ParseAttribute())
 		if curr := p.CurrKind(); curr == lexer.Newline {
@@ -193,16 +197,16 @@ func (p *Parser) tryParseAttributes() (attrs []*ast.Attribute) {
 			break
 		}
 	}
-	return attrs
+	return &attrs
 }
 
 func (p *Parser) ParseStruct(
-	typeName ast.Identifier, inherited []ast.Type, attrs []*ast.Attribute,
+	typeName ast.Identifier, inherited []ast.Type, attrs *[]*ast.Attribute,
 ) *ast.StructDeclaration {
 	fieldMap := make(map[string]ranges.Range)
 	str := &ast.StructDeclaration{Identifier: typeName, InheritedTypes: inherited}
 
-	parseSeries(p, &str.Fields, func() *ast.StructField {
+	p.parseSeries(&str.Fields, func() *ast.StructField {
 		if a := p.tryParseAttributes(); a != nil {
 			attrs = a
 		}
@@ -215,7 +219,7 @@ func (p *Parser) ParseStruct(
 			p.Advance()
 		}
 		// Keys
-		parseSeries(p, &f.Names, func() ast.Identifier {
+		p.parseSeries(&f.Names, func() ast.Identifier {
 			name := p.ParseMapIdentOrDiscard(0)
 			if r, ok := fieldMap[name.Name]; ok {
 				err := klarerrs.Node(klarerrs.ErrRedeclaredField, name)
@@ -261,13 +265,13 @@ func (p *Parser) ParseInterface(
 	fieldMap := make(map[string]declared)
 	intf := &ast.InterfaceDeclaration{Identifier: typeName, InheritedTypes: inherited}
 
-	parseSeries(p, &intf.Items, func() *ast.InterfaceItem {
+	p.parseSeries(&intf.Items, func() *ast.InterfaceItem {
 		f := &ast.InterfaceItem{
 			Attributes: p.tryParseAttributes(),
 			TypePair:   &ast.TypePair{},
 		}
 		// Names
-		parseSeries(p, &f.Keys, func() ast.Identifier {
+		p.parseSeries(&f.Keys, func() ast.Identifier {
 			if p.CurrKind() == lexer.Underscore {
 				p.ErrorLabelled(
 					klarerrs.Token(klarerrs.ErrDiscardIntfField, p.Curr()),
@@ -297,7 +301,7 @@ func (p *Parser) ParseInterface(
 
 		// Generic params (for method)
 		generics := p.tryParseGenericDecl()
-		if len(generics) > 0 && p.CurrKind() != lexer.LeftParenthesis {
+		if generics != nil && p.CurrKind() != lexer.LeftParenthesis {
 			p.Error(klarerrs.ExpectedTokenf(
 				"after generic parameters", lexer.LeftParenthesis, p.Curr(),
 			))
@@ -384,7 +388,7 @@ func (p *Parser) ParseFuncDeclaration() ast.Statement {
 
 	// Params
 	p.Expect(lexer.LeftParenthesis)
-	parseSeries(p, &f.Parameters, p.parseFuncParam, lexer.RightParenthesis, lexer.Comma, false)
+	p.parseSeries(&f.Parameters, p.parseFuncParam, lexer.RightParenthesis, lexer.Comma, false)
 
 	// Return type: after the arrow. Not required if returns Nothing
 	if p.CurrKind() == lexer.Arrow {
@@ -406,13 +410,14 @@ func (p *Parser) ParseFuncDeclaration() ast.Statement {
 	return f
 }
 
-func (p *Parser) tryParseGenericDecl() (generics []ast.Identifier) {
+func (p *Parser) tryParseGenericDecl() *[]ast.Identifier {
 	if p.CurrKind() != lexer.LessThan {
-		return
+		return nil
 	}
+	generics := []ast.Identifier{}
 	p.Advance()
 	declared := map[string]ranges.Range{}
-	parseSeries(p, &generics, func() ast.Identifier {
+	p.parseSeries(&generics, func() ast.Identifier {
 		ident := p.ParseIdentifier()
 		name := ident.Name
 		if r, ok := declared[name]; ok {
@@ -429,7 +434,7 @@ func (p *Parser) tryParseGenericDecl() (generics []ast.Identifier) {
 	if len(generics) == 0 {
 		p.Error(klarerrs.Token(klarerrs.ErrEmptyGeneric, p.PeekBehind()))
 	}
-	return
+	return &generics
 }
 
 func (p *Parser) parseFuncParam() *ast.FunctionParam {
@@ -437,7 +442,7 @@ func (p *Parser) parseFuncParam() *ast.FunctionParam {
 	param.Range.Start = p.Curr().Position
 
 	// Trailing params
-	parseSeries(p, &param.Names, func() *ast.IdentifierPair {
+	p.parseSeries(&param.Names, func() *ast.IdentifierPair {
 		key := &ast.IdentifierPair{}
 		// Optional label:
 		// 	func replace(src, with replacement: String)

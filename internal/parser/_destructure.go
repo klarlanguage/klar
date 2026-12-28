@@ -88,7 +88,7 @@ func (p *Parser) ParseObjectDestructure() *ast.ObjectDestructure {
 	if p.errorIfEmptyDestruct(lexer.RightCurlyBrace) {
 		return &ast.ObjectDestructure{}
 	}
-	parseSeries(p, &items, func() *ast.ObjectDestructureEntry {
+	p.parseSeries(&items, func() *ast.ObjectDestructureEntry {
 		entry := &ast.ObjectDestructureEntry{}
 		identTok := p.Curr()
 		ident := p.ParseMapIdentifier(includingNumber)
@@ -146,7 +146,7 @@ func (p *Parser) ParseListDestructure(end lexer.TokenType, start lexer.Position)
 		return &ast.BadExpression{Token: end}
 	}
 	var items []ast.Destructure
-	parseSeries(p, &items, func() ast.Destructure {
+	p.parseSeries(&items, func() ast.Destructure {
 		dest := p.ParseDestructureInner()
 		if c := p.CurrKind(); c == lexer.Equal || c == lexer.ColonEqual {
 			p.Error(errors.Token(errors.ErrDestructInvalidEqual, p.Curr()))
@@ -164,6 +164,6 @@ func (p *Parser) ParseListDestructure(end lexer.TokenType, start lexer.Position)
 }
 
 func (p *Parser) ParseDestructureSeries() (vars []ast.Expression) {
-	parseSeries(p, &vars, func() ast.Expression { return p.ParseDestructure() }, 0, lexer.Comma, false)
+	p.parseSeries(&vars, func() ast.Expression { return p.ParseDestructure() }, 0, lexer.Comma, false)
 	return vars
 }

@@ -55,11 +55,11 @@ func (n *Discard) Walk(v Visitor, c *Cursor) StopCode {
 }
 
 func (n *EnumDeclaration) Walk(v Visitor, c *Cursor) StopCode {
-	return walkFields(v, n, c, walkField{0, n.Identifier}, walkSlice[Identifier]{1, n.Generics}, walkSlice[Type]{2, n.Inherited}, walkSlice[*EnumItem]{3, n.Values})
+	return walkFields(v, n, c, walkField{0, n.Identifier}, walkSlice[Type]{2, n.Inherited}, walkSlice[*EnumItem]{3, n.Items})
 }
 
 func (n *EnumItem) Walk(v Visitor, c *Cursor) StopCode {
-	return walkFields(v, n, c, walkField{0, n.Identifier}, walkField{1, n.Value}, walkField{2, n.Parameters}, walkSlice[*Attribute]{3, n.Attributes})
+	return walkFields(v, n, c, walkField{0, n.Identifier}, walkField{1, n.Value}, walkField{2, n.Parameters})
 }
 
 func (n *EnumLiteral) Walk(v Visitor, c *Cursor) StopCode {
@@ -91,7 +91,7 @@ func (n *FuncAliasDeclaration) Walk(v Visitor, c *Cursor) StopCode {
 }
 
 func (n *FunctionDeclaration) Walk(v Visitor, c *Cursor) StopCode {
-	return walkFields(v, n, c, walkField{0, n.Identifier}, walkField{1, n.SelfType}, walkField{2, n.SelfName}, walkSlice[Identifier]{3, n.GenericParams}, walkSlice[*FunctionParam]{4, n.Parameters}, walkField{5, n.ReturnType}, walkField{6, n.Body}, walkField{7, n.Expression})
+	return walkFields(v, n, c, walkField{0, n.Identifier}, walkField{1, n.SelfType}, walkField{2, n.SelfName}, walkSlice[*FunctionParam]{4, n.Parameters}, walkField{5, n.ReturnType}, walkField{6, n.Body}, walkField{7, n.Expression})
 }
 
 func (n *FunctionParam) Walk(v Visitor, c *Cursor) StopCode {
@@ -131,7 +131,7 @@ func (n *InterfaceDeclaration) Walk(v Visitor, c *Cursor) StopCode {
 }
 
 func (n *InterfaceItem) Walk(v Visitor, c *Cursor) StopCode {
-	return walkFields(v, n, c, walkField{0, n.TypePair}, walkSlice[*Attribute]{1, n.Attributes})
+	return walkFields(v, n, c, walkField{0, n.TypePair})
 }
 
 func (n *LambdaExpression) Walk(v Visitor, c *Cursor) StopCode {
@@ -171,7 +171,7 @@ func (n *MethodParam) Walk(v Visitor, c *Cursor) StopCode {
 }
 
 func (n *MethodType) Walk(v Visitor, c *Cursor) StopCode {
-	return walkFields(v, n, c, walkField{1, n.ReturnType}, walkSlice[Identifier]{2, n.GenericParams}, walkSlice[*MethodParam]{3, n.Parameters})
+	return walkFields(v, n, c, walkField{1, n.ReturnType}, walkSlice[*MethodParam]{3, n.Parameters})
 }
 
 func (n *NextStatement) Walk(v Visitor, c *Cursor) StopCode {
@@ -271,7 +271,7 @@ func (n *StructDotInit) Walk(v Visitor, c *Cursor) StopCode {
 }
 
 func (n *StructField) Walk(v Visitor, c *Cursor) StopCode {
-	return walkFields(v, n, c, walkSlice[*Attribute]{0, n.Attributes}, walkSlice[Identifier]{2, n.Names}, walkField{3, n.Type}, walkField{4, n.Value})
+	return walkFields(v, n, c, walkSlice[Identifier]{2, n.Names}, walkField{3, n.Type}, walkField{4, n.Value})
 }
 
 func (n *SubOptions) Walk(v Visitor, c *Cursor) StopCode {

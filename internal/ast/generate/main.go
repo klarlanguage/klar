@@ -90,6 +90,23 @@ var templateFuncs = template.FuncMap{
 		return false
 	},
 	"HasName": HasName,
+	"IsPointerNamed": func(t types.Type, name string) bool {
+		if ptr, ok := t.(*types.Pointer); ok {
+			return HasName(ptr.Elem(), name)
+		}
+		return false
+	},
+	"IsPointerToSlice": func(t types.Type) bool {
+		if ptr, ok := t.(*types.Pointer); ok {
+			if _, ok := ptr.Elem().(*types.Slice); ok {
+				return true
+			}
+		}
+		return false
+	},
+	"PointerElem": func(t types.Type) types.Type {
+		return t.(*types.Pointer).Elem()
+	},
 }
 
 func HasName(t types.Type, name string) bool {

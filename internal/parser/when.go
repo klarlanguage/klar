@@ -11,16 +11,12 @@ func (p *Parser) ParseWhenBlock() *ast.WhenExpression {
 	w := &ast.WhenExpression{}
 	if p.CurrKind() != lexer.LeftCurlyBrace {
 		// Subjects
-		parseExprSeries(
-			p, &w.Subjects, ExpressionBindingPower,
-			lexer.LeftCurlyBrace, lexer.Comma,
-		)
+		p.parseExprSeries(&w.Subjects, ExpressionBindingPower, lexer.LeftCurlyBrace, lexer.Comma)
 	} else {
 		p.Expect(lexer.LeftCurlyBrace)
 	}
 	lenSubj := len(w.Subjects)
-	parseSeries(
-		p, &w.Cases,
+	p.parseSeries(&w.Cases,
 		func() *ast.WhenCase { return p.parseWhenCase(max(lenSubj, 1)) },
 		lexer.RightCurlyBrace, 0, true,
 	)
@@ -72,7 +68,7 @@ func (p *Parser) parseWhenCase(subjects int) *ast.WhenCase {
 	// }
 	if p.CurrKind() == lexer.As {
 		p.Advance()
-		parseSeries(p, &c.As, p.ParseIdentOrDiscard, 0, lexer.Comma, false)
+		p.parseSeries(&c.As, p.ParseIdentOrDiscard, 0, lexer.Comma, false)
 		if len(c.As) > subjects {
 			p.ErrorLabelled(
 				klarerrs.Slice(klarerrs.ErrWrongSubjectCount, c.As[subjects:]).
@@ -173,6 +169,6 @@ func (p *Parser) ParseAs(left ast.Expression) *ast.AsExpression {
 func (p *Parser) ParseSubOptions(first ast.Expression) *ast.SubOptions {
 	opts := &ast.SubOptions{Options: []ast.Expression{first}}
 	p.Advance() // |
-	parseExprSeries(p, &opts.Options, WhenAsBindingPower, 0, lexer.Stroke)
+	p.parseExprSeries(&opts.Options, WhenAsBindingPower, 0, lexer.Stroke)
 	return opts
 }

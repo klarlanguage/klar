@@ -473,7 +473,7 @@ type FunctionDeclaration struct {
 	Identifier    Identifier
 	SelfType      *Identifier // Struct.Identifier
 	SelfName      *Identifier // If (p: Parser) is used instead of Parser
-	GenericParams []Identifier
+	GenericParams *[]Identifier
 	Parameters    []*FunctionParam
 	ReturnType    Type
 	Body          *Block
@@ -533,7 +533,7 @@ type StructDeclaration struct {
 }
 
 type StructField struct {
-	Attributes []*Attribute
+	Attributes *[]*Attribute
 	Readonly   bool
 	Names      []Identifier
 	Type       Type
@@ -543,9 +543,9 @@ type StructField struct {
 
 type EnumDeclaration struct {
 	Identifier Identifier
-	Generics   []Identifier
+	Generics   *[]Identifier
 	Inherited  []Type
-	Values     []*EnumItem
+	Items      []*EnumItem
 	BaseNode
 }
 
@@ -553,7 +553,7 @@ type EnumItem struct {
 	Identifier Identifier
 	Value      Expression
 	Parameters *TupleType
-	Attributes []*Attribute
+	Attributes *[]*Attribute
 	BaseNode
 }
 
@@ -635,7 +635,7 @@ type GenericType struct {
 
 type InterfaceItem struct {
 	*TypePair
-	Attributes []*Attribute
+	Attributes *[]*Attribute
 }
 
 type UnionType struct {
@@ -647,7 +647,7 @@ type UnionType struct {
 type MethodType struct {
 	BaseNode
 	ReturnType    Type
-	GenericParams []Identifier
+	GenericParams *[]Identifier
 	Parameters    []*MethodParam
 }
 

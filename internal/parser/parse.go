@@ -87,19 +87,18 @@ func (p *Parser) ParseStatement(flags parseFlags) ast.Statement {
 }
 
 func (p *Parser) ParseTopLevelStatement() ast.Statement {
-	kind := p.CurrKind()
-	res, handled := p.handleTopLevelStatement(kind)
-	if handled {
-		if pb := p.PeekBehind(); pb.Kind != lexer.Asterisk {
-			p.Expect(lexer.Newline)
-		} else if c := p.Curr(); c.Position.Line == pb.Position.Line &&
-			c.Kind != lexer.Newline && c.Kind != lexer.EOF {
-			// No newline after import
-			p.Error(klarerrs.ExpectedToken(lexer.Newline, c))
-		}
-		return res
+	res, handled := p.handleTopLevelStatement(p.CurrKind())
+	if !handled {
+		return p.ParseStatement(0)
 	}
-	return p.ParseStatement(0)
+	if before := p.PeekBehind(); before.Kind != lexer.Asterisk {
+		p.Expect(lexer.Newline)
+	} else if c := p.Curr(); c.Position.Line == before.Position.Line &&
+		c.Kind != lexer.Newline && c.Kind != lexer.EOF {
+		// No newline after import
+		p.Error(klarerrs.ExpectedToken(lexer.Newline, c))
+	}
+	return res
 }
 
 // ParseComment takes tok, a [lexer.LineComment], [lexer.BlockComment] or [lexer.Hashbang]
@@ -115,11 +114,13 @@ func (p *Parser) ParseComment(tok lexer.Token) *ast.Comment {
 		}
 		// TODO: maybe error hints for newlines/spaces before
 	case tok.Attributes["unterm"] == true:
-		p.Error(&klarerrs.Error{
+		e := &klarerrs.Error{
 			Code:  klarerrs.ErrUnterminatedComment,
 			Info:  klarerrs.TokenInfo(tok),
 			Range: ranges.SingleChar(tok.Position),
-		})
+		}
+		e.Hint("Use '*/' to end the block comment.")
+		p.Error(e)
 	case tok.Kind == lexer.BlockComment: // But not if unterminated
 		end -= 2
 	}
@@ -207,20 +208,26 @@ const (
 	isLabel
 )
 
+//go:fix inline
 func parseExprSeries(
 	p *Parser, arr *[]ast.Expression,
 	bp BindingPower, until, sepBy lexer.TokenType,
 ) {
-	parseSeries(
-		p, arr,
-		func() ast.Expression { return p.ParseExpression(bp) },
+	p.parseExprSeries(arr, bp, until, sepBy)
+}
+
+func (p *Parser) parseExprSeries(
+	arr *[]ast.Expression,
+	bp BindingPower, until, sepBy lexer.TokenType,
+) {
+	p.parseSeries(arr, func() ast.Expression { return p.ParseExpression(bp) },
 		until, sepBy, false,
 	)
 }
 
-func parseSeries[T ast.Node](
-	p *Parser, arr *[]T,
-	with func() T, until, separator lexer.TokenType,
+func (p *Parser) parseSeries[T ast.Node](
+	to *[]T, f func() T,
+	until, separator lexer.TokenType,
 	allowEOS bool,
 ) {
 	if until == 0 && separator == 0 {
@@ -231,7 +238,7 @@ func parseSeries[T ast.Node](
 			break
 		}
 		start := p.Curr().Position
-		*arr = append(*arr, markStartEndPos(p, with(), start))
+		*to = append(*to, markStartEndPos(p, f(), start))
 		if !p.HasTokens() {
 			break
 		}

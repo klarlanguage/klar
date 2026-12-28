@@ -258,7 +258,7 @@ func (p *Parser) ParseMap() *ast.MapLiteral {
 func (p *Parser) ParseList() *ast.ListLiteral {
 	var items []ast.Expression
 	p.Expect(lexer.LeftBracket)
-	parseExprSeries(p, &items, ExpressionBindingPower, lexer.RightBracket, lexer.Comma)
+	p.parseExprSeries(&items, ExpressionBindingPower, lexer.RightBracket, lexer.Comma)
 	return &ast.ListLiteral{Items: items}
 }
 
@@ -438,7 +438,7 @@ func (p *Parser) ParseLambda() *ast.LambdaExpression {
 		p.Expect(lexer.RightParenthesis)
 	case lexer.Arrow, lexer.LeftCurlyBrace:
 	default:
-		parseSeries(p, &l.Params, func() *ast.AssignableTypePair {
+		p.parseSeries(&l.Params, func() *ast.AssignableTypePair {
 			d := &ast.AssignableTypePair{Keys: []ast.Assignable{p.ParseAssignable()}}
 			// Non-parenthesized type
 			if p.CurrKind() == lexer.Colon {

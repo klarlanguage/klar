@@ -122,6 +122,27 @@ func EqualNodeSlices[T Node](a, b []T) bool {
 	return slices.EqualFunc(a, b, func(a, b T) bool { return T.Equal(a, b) })
 }
 
+func equalPointers[T any](a, b *T, equal func(T, T) bool) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return equal(*a, *b)
+}
+
+func equalSlicePointers[T any](a, b *[]T, equalElem func(T, T) bool) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return slices.EqualFunc(*a, *b, equalElem)
+}
+
+func equalNodePointers[T Node](a, b *T) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return T.Equal(*a, *b)
+}
+
 // ClosestChild returns the [*Cursor] of the closest Node to p, or nil if p
 // isn't contained in n.
 func ClosestChild(n Node, p lexer.Position) *Cursor {

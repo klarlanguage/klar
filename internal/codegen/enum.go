@@ -17,7 +17,7 @@ func (g *Generator) convertEnum(o *analysis.Object, enum *analysis.Enum, b *bloc
 		Flags: make(map[any]jsir.ClassPropertyFlags, len(enum.Items)),
 	}
 	// TODO: An inherited item may not be in the statement
-	for _, itemNode := range stmt.Values {
+	for _, itemNode := range stmt.Items {
 		ei := enum.LookupItem(itemNode.Identifier.Name)
 		// All enum variants are declared as static fields or methods
 		if len(ei.Params) == 0 {
