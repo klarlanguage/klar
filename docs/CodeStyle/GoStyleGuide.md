@@ -350,7 +350,7 @@ Always make use of the latest Go syntax and standard library features. Consult t
     keys := slices.Sorted(maps.Keys(m)) // OMG WOW!!!
     ```
 - Prefer using `make(map[k]v)` to initialize a map rather than `map[k]v{}`.
-- Prefer using `[]T{}` to initialize a slice rather than `make([]T, 0)`.
+- Prefer creating nil slices (like `var slice []T`) over `make([]T, 0)` or `[]T{}`
     - When the length is predictable, prefer preallocating the length or capacity.
     - When possible, and the length won't need to grow, preallocate the length.
 
@@ -379,6 +379,8 @@ Always make use of the latest Go syntax and standard library features. Consult t
         return string(buf)
     }
     ```
+
+- To clear a slice, use `slice = slice[:0]`. If new data needs to be appended, the previous data has been passed somewhere else, use `slice = slice[len(slice):]` instead.
 
 ## Testing & Benchmarking
 

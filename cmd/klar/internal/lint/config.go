@@ -141,7 +141,7 @@ type configError struct {
 func decodeKlonValue(rv klon.RawValue, target any) (err error, warnOnly bool) {
 	err = klarlint.Context.UnmarshallDocument(rv.ToDocument(), &target)
 	warn := klarlint.Context.Warnings
-	klarlint.Context.Warnings = klarlint.Context.Warnings[:0]
+	klarlint.Context.Warnings = klarlint.Context.Warnings[len(warn):]
 	switch {
 	case err != nil:
 		klonErr, ok := err.(*klon.Error)

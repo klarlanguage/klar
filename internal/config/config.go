@@ -28,7 +28,7 @@ func ReadFromFile[T any](path string, config *T, ctx *klon.Context) (warn []*klo
 
 	err = ctx.UnmarshallRead(fr, config, DefaultKlonFlags)
 	warn = ctx.Warnings
-	ctx.Warnings = ctx.Warnings[:0] // Clear warnings for next time
+	ctx.Warnings = ctx.Warnings[len(ctx.Warnings):] // Clear warnings for next time
 	return warn, err
 }
 

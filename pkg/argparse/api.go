@@ -11,7 +11,7 @@ func (p *Parser) VarArgByName(arg string) []string {
 	if len(p.ArgDefs) == 0 {
 		panic("argument " + arg + " not defined")
 	} else if len(p.Args) == 0 {
-		return p.Args[:0]
+		return p.Args
 	}
 	// Variadic argument is guaranteed to be the last argument
 	defsBefore := len(p.ArgDefs) - 1

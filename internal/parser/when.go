@@ -35,7 +35,7 @@ func (p *Parser) parseWhenCase(subjects int) *ast.WhenCase {
 			)
 		}
 		c.Options = append(c.Options, subjectPatterns)
-		subjectPatterns = subjectPatterns[:0]
+		subjectPatterns = subjectPatterns[len(subjectPatterns):]
 	}
 	// Patterns and options
 	func() {

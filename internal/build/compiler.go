@@ -194,8 +194,9 @@ func (ld *Compiler) ResetState() {
 }
 
 func (ld *Compiler) ResetErrorsAndWarnings() {
-	ld.Errors = ld.Errors[:0]
-	ld.Warnings = ld.Warnings[:0]
+	// Error and warning slices from the previous session may have been passed
+	ld.Errors = ld.Errors[len(ld.Errors):]
+	ld.Warnings = ld.Warnings[len(ld.Errors):]
 }
 
 // Logging
