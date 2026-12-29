@@ -9,6 +9,7 @@ import (
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 type methodInfo struct {
@@ -140,7 +141,7 @@ func (c *Checker) collectTopLevelObjects(
 				namespace = imported.Module.ImportPathString()
 			}
 			err := klarerrs.Range(klarerrs.ErrImportShadow, imported.Range)
-			err.Label = klarerrs.Quote(name) + " was already declared in the module"
+			err.Label = textformat.Quote(name) + " was already declared in the module"
 			err.Params = klarerrs.ErrorParams{"name": name, "import": namespace}
 			// Provide a detail from where the module object was declared
 			err.Details = append(err.Details, klarerrs.Detail{

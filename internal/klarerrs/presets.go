@@ -5,6 +5,7 @@ import (
 	"github.com/klarlanguage/klar/internal/lexer"
 	"github.com/klarlanguage/klar/internal/module/imports"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 func UnexpectedToken(token lexer.Token) *Error {
@@ -74,7 +75,7 @@ func Undefined(name string, rang ranges.Range) *Error {
 		Code:  ErrUndefined,
 		Name:  name,
 		Range: rang,
-		Label: Quote(name) + " doesn't exist",
+		Label: textformat.Quote(name) + " doesn't exist",
 	}
 }
 

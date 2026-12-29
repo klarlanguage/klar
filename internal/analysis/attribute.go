@@ -7,6 +7,7 @@ import (
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/ranges"
 	"github.com/klarlanguage/klar/internal/target"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 	"github.com/klarlanguage/klar/internal/version"
 )
 
@@ -82,7 +83,7 @@ func (c *Checker) parseAttribute(a *Attributes, attr *ast.Attribute,
 		// Unknown attribute
 		err := klarerrs.Node(klarerrs.ErrUnknownAttribute, attr.Name)
 		err.Name = name
-		err.Label = "Unknown attribute " + klarerrs.Quote(name)
+		err.Label = "Unknown attribute " + textformat.Quote(name)
 		c.fileError(err, fid)
 		return
 	}

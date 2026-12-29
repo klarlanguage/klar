@@ -9,6 +9,7 @@ import (
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 type whenSubject struct {
@@ -443,7 +444,7 @@ func (c *Checker) checkWhenPattern(ws *whenSubject, expr ast.Expression) *WhenPa
 		obj := pat.Type.(*Object)
 		switch {
 		case obj == nil:
-		// TODO: Undefined error may have already been reported
+			// TODO: Undefined error may have already been reported
 			c.fileError(klarerrs.Undefined(expr.Identifier, expr.Range), ws.FileID())
 			pat.PatternKind, pat.Type = InvalidPattern, InvalidType
 			return pat
@@ -566,9 +567,9 @@ func (pat *WhenPattern) declareVar(
 		err := klarerrs.Node(klarerrs.ErrRedeclared, id)
 		err.Details = append(err.Details, klarerrs.Detail{
 			Range:   existing.DeclRange,
-			Message: klarerrs.Quote(id.Name) + " was originally declared here",
+			Message: textformat.Quote(id.Name) + " was originally declared here",
 		})
-		err.Label = klarerrs.Quote(id.Name) + " was already declared in this pattern"
+		err.Label = textformat.Quote(id.Name) + " was already declared in this pattern"
 		err.Name = id.Name
 		return err
 	}

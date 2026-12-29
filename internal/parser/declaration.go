@@ -7,6 +7,7 @@ import (
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/lexer"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 /*
@@ -285,7 +286,7 @@ func (p *Parser) ParseInterface(
 			if first, ok := fieldMap[name.Name]; ok && (!isMethod || !first.method) {
 				err := klarerrs.Node(klarerrs.ErrRedeclaredField, name)
 				err.SetParam("kind", "interface")
-				err.Label = "Item " + klarerrs.Quote(name.Name) + " was already declared"
+				err.Label = "Item " + textformat.Quote(name.Name) + " was already declared"
 				hl := "It was originally declared here"
 				if first.method && !isMethod {
 					hl += " as a method"
@@ -423,7 +424,7 @@ func (p *Parser) tryParseGenericDecl() *[]ast.Identifier {
 		if r, ok := declared[name]; ok {
 			err := klarerrs.Range(klarerrs.ErrRedeclaredGeneric, ident.Range())
 			err.AddHighlight("It was originally declared here", r)
-			err.Label = klarerrs.Quote(name) + " already exists"
+			err.Label = textformat.Quote(name) + " already exists"
 			err.Name = name
 			p.Error(err)
 		} else {

@@ -16,6 +16,7 @@ import (
 	"github.com/klarlanguage/klar/internal/module"
 	"github.com/klarlanguage/klar/internal/target"
 	"github.com/klarlanguage/klar/internal/util"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 	"github.com/klarlanguage/klar/pkg/argparse"
 	"github.com/klarlanguage/klar/pkg/klon"
 )
@@ -339,7 +340,7 @@ func applyWarningModeFlags(kb *klarbuild.File, f *CLIFlags) {
 			if ok {
 				cli.ColorErrorfln(
 					"<**>Unknown compiler warning code <c>%s</c> from <c>--%s</c> flag",
-					klarerrs.Quote(name), flagSrc,
+					textformat.Quote(name), flagSrc,
 				)
 				cli.Exit(2)
 			}

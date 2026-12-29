@@ -17,10 +17,10 @@ import (
 	"github.com/klarlanguage/klar/internal/cli/prompt"
 	"github.com/klarlanguage/klar/internal/config/glaslock"
 	"github.com/klarlanguage/klar/internal/config/glaspack"
-	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/module"
 	"github.com/klarlanguage/klar/internal/util"
 	"github.com/klarlanguage/klar/internal/util/manifest"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 	"github.com/klarlanguage/klar/internal/version"
 	"github.com/klarlanguage/klar/pkg/argparse"
 	"golang.org/x/term"
@@ -125,7 +125,7 @@ func Run(p *argparse.Parser) {
 	done := make(chan struct{})
 	go spinner.Circle(fmt.Sprintf(
 		ansi.Magenta("Getting information for %s"),
-		klarerrs.FormatCount(len(parsedPkgs), "package"),
+		textformat.Count(len(parsedPkgs), "package"),
 	), done)
 	wg.Wait()
 	close(done)
@@ -155,7 +155,7 @@ func Run(p *argparse.Parser) {
 	elapsed := time.Since(startTime)
 	ansi.TagPrintfln(
 		"\n<** g!>🚚 Successfully installed <c>%s</c></> in <c>%s</c>",
-		klarerrs.FormatCount(len(parsedPkgs), "package"),
+		textformat.Count(len(parsedPkgs), "package"),
 		util.FormatDuration(elapsed),
 	)
 	for _, pair := range parsedPkgs {
@@ -245,7 +245,7 @@ func (ic *installContext) parseInput(inp string) (pkg Package) {
 			)
 		}
 		if ver == "" {
-			cli.Failuref("A version is required after %s", klarerrs.Quote(name+"@"))
+			cli.Failuref("A version is required after %s", textformat.Quote(name+"@"))
 		}
 		// For Git packages, the specifier may be:
 		// - A commit '+...'
@@ -272,8 +272,8 @@ func (ic *installContext) parseInput(inp string) (pkg Package) {
 				" - If this is what you want, pass the full URL to the package's repo.\n"+
 				" - To install from NPM, use %s instead.\n"+
 				" - Or for a local package, ensure the path starts with './' (e.g. %s)",
-			klarerrs.Quote(gitPkg.url),
-			klarerrs.Quote("npm:"+inp), klarerrs.Quote("./"+inp),
+			textformat.Quote(gitPkg.url),
+			textformat.Quote("npm:"+inp), textformat.Quote("./"+inp),
 		)
 		if strings.HasPrefix(gitPkg.url, "@") {
 			cli.Hint("I think it is an NPM package. We'll install from NPM instead.")

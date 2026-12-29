@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/klarlanguage/klar/internal/klarerrs"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 	"github.com/klarlanguage/klar/pkg/klon/ast"
 	"github.com/klarlanguage/klar/pkg/klon/klonerrs"
 	"github.com/klarlanguage/klar/pkg/klon/klonflags"
@@ -158,7 +158,7 @@ func (d *decoder) preprocessObject(obj *ast.Object) (*ast.Object, error) {
 			return nil, decodeError(
 				klonerrs.ErrDuplicateField, reflect.Value{}, f,
 				"Field %s was already defined at %s",
-				klarerrs.Quote(path), existing.Pos(),
+				textformat.Quote(path), existing.Pos(),
 			)
 		}
 		literalKeys[path] = f

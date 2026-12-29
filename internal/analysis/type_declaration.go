@@ -6,6 +6,7 @@ import (
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 // TypeName represents a type declaration.
@@ -172,7 +173,7 @@ func (c *Checker) validateInheritedType(n ast.Type, t Type,
 	newError := func(currType, allowedTypes string) {
 		err := klarerrs.Range(klarerrs.ErrInvalidInheritedType, n.GetRange())
 		err.Params = klarerrs.ErrorParams{"kind": currType, "allowedTypes": allowedTypes}
-		err.Label = currType + " can't inherit from " + klarerrs.WithA(typeKind.String())
+		err.Label = currType + " can't inherit from " + textformat.A(typeKind.String())
 		c.fileError(err, fid)
 	}
 	if targetKind == typeKind || typeKind == InvalidType {

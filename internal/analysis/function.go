@@ -8,6 +8,7 @@ import (
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 // Function represents a function type, either a declared function or a lambda.
@@ -652,7 +653,7 @@ func (m *MethodSet) AddMethod(obj *Object) (err *klarerrs.Error) {
 		err := klarerrs.Range(klarerrs.ErrAliasAndMethodSameName, obj.Range)
 		err.Name = obj.Name
 		err.AddDetail(
-			"Other definition of "+klarerrs.Quote(obj.Name),
+			"Other definition of "+textformat.Quote(obj.Name),
 			existing.FilePath(), existing.Range,
 		)
 		err.Hint("An alias can't be used as an overload")

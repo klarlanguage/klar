@@ -11,9 +11,9 @@ import (
 	"github.com/klarlanguage/klar/internal/cli"
 	"github.com/klarlanguage/klar/internal/cli/ansi"
 	"github.com/klarlanguage/klar/internal/config/glaslock"
-	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/pm/npm"
 	"github.com/klarlanguage/klar/internal/util"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 	"github.com/klarlanguage/klar/internal/version"
 )
 
@@ -67,12 +67,12 @@ func (p *npmPackage) Info(ic *installContext) *pkgInfo {
 		if res.StatusCode == http.StatusNotFound {
 			cli.Failuref(
 				"Package %s not found in NPM registry%s",
-				klarerrs.Quote(name), registryHint,
+				textformat.Quote(name), registryHint,
 			)
 		}
 		cli.FailureDetailf(
 			"Error while getting package %s from NPM registry%s: ", res.Status,
-			klarerrs.Quote(name), registryHint,
+			textformat.Quote(name), registryHint,
 		)
 	}
 
@@ -89,7 +89,7 @@ func (p *npmPackage) Info(ic *installContext) *pkgInfo {
 	if !data.Time["unpublished"].IsZero() {
 		cli.Failuref(
 			"Package %s was unpublished from NPM %s",
-			klarerrs.Quote(name), registryHint,
+			textformat.Quote(name), registryHint,
 		)
 	}
 	// On the CLI, the version can be exact, or a tag like 'beta'
@@ -106,13 +106,13 @@ func (p *npmPackage) Info(ic *installContext) *pkgInfo {
 	if pkgJSON == nil {
 		if len(data.Versions) == 0 {
 			cli.Failuref(
-				"NPM package %s has no versions available", klarerrs.Quote(data.Name),
+				"NPM package %s has no versions available", textformat.Quote(data.Name),
 			)
 		}
 		cli.Failuref(
 			"Can't find version %s for NPM package %s",
-			klarerrs.Quote(cmp.Or(actualVersion, distTag)),
-			klarerrs.Quote(data.Name),
+			textformat.Quote(cmp.Or(actualVersion, distTag)),
+			textformat.Quote(data.Name),
 		)
 	}
 	return p.infoFromRegistry(&data, distTag, actualVersion)

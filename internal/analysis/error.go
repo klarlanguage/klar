@@ -9,6 +9,7 @@ import (
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/ranges"
 	"github.com/klarlanguage/klar/internal/util"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 // If stopParsing is passed to panic, the checker will immediately stop parsing.
@@ -38,9 +39,9 @@ func redeclaredError(new, old *Object, topLevel bool) *klarerrs.Error {
 	err.Details = append(err.Details, klarerrs.Detail{
 		File:    old.FilePath(),
 		Range:   old.Range,
-		Message: klarerrs.Quote(old.Name) + " was originally declared here",
+		Message: textformat.Quote(old.Name) + " was originally declared here",
 	})
-	err.Label = klarerrs.Quote(old.Name) + " already exists"
+	err.Label = textformat.Quote(old.Name) + " already exists"
 	err.SetParam("oldKind", kindOf(old.Type))
 	err.SetParam("newKind", kindOf(new.Type))
 	err.Name = old.Name
@@ -85,7 +86,7 @@ func typeMismatch(exp, got Type, gotRange ranges.Range) *klarerrs.Error {
 	if got == Untyped(KindOptional) {
 		// Trying to assign nil to a non-optional type
 		err := klarerrs.Range(klarerrs.ErrNotOptionalType, gotRange)
-		err.Label = "Required type " + klarerrs.Quote(exp.String()) + " can't be 'none'"
+		err.Label = "Required type " + textformat.Quote(exp.String()) + " can't be 'none'"
 		err.Info = klarerrs.TypeErrorInfo{
 			ExpectedType: exp.String(),
 			GotType:      got.String(),
@@ -96,7 +97,7 @@ func typeMismatch(exp, got Type, gotRange ranges.Range) *klarerrs.Error {
 		tryUnwrapRequiredError(exp, got, gotRange),
 		klarerrs.Range(klarerrs.ErrTypeMismatch, gotRange),
 	)
-	err.Label = "This has type " + klarerrs.Quote(got.String())
+	err.Label = "This has type " + textformat.Quote(got.String())
 	err.Info = klarerrs.TypeErrorInfo{
 		ExpectedType: exp.String(),
 		GotType:      got.String(),
@@ -187,7 +188,7 @@ func cycleError(cycle []*Object) *klarerrs.Error {
 		}
 		err.AddDetailf(
 			o.FilePath(), o.Range, "%s depends on %s%s",
-			klarerrs.Quote(o.Name), klarerrs.Quote(nextObj.Name), lastInCycleMsg,
+			textformat.Quote(o.Name), textformat.Quote(nextObj.Name), lastInCycleMsg,
 		)
 		o = nextObj
 	}
@@ -228,7 +229,7 @@ func invalidRestTypeError(typ Type, expr ast.Expression) *klarerrs.Error {
 		err.Label = "Can't rest a map outside a map literal"
 	} else {
 		err.Info = klarerrs.TypeErrorInfo{GotType: typ.String()}
-		err.Label = "Can't rest " + klarerrs.WithA(typ.Kind().String())
+		err.Label = "Can't rest " + textformat.A(typ.Kind().String())
 	}
 	return err
 }

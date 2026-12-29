@@ -10,6 +10,7 @@ import (
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/lexer"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 type Expr struct {
@@ -530,7 +531,7 @@ func (c *Checker) checkIndexExpr(expr *ast.IndexExpression, lhs Type, t *Expr) {
 		}
 		err := klarerrs.Node(klarerrs.ErrInvalidIndexType, expr.Object)
 		err.Info = klarerrs.TypeErrorInfo{GotType: lhs.String()}
-		err.Label = "Can't index " + klarerrs.WithA(lhs.Kind().String())
+		err.Label = "Can't index " + textformat.A(lhs.Kind().String())
 		c.fileError(err, t.Context.File)
 	case err != nil:
 		// Error while indexing, such as:

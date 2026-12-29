@@ -7,6 +7,7 @@ import (
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 // followDestructure follows a destructure expression, yielding each
@@ -142,7 +143,7 @@ func (c *Checker) walkTupleDestructure(dest *ast.TupleLiteral,
 				// example above is invalid if the RHS is (1, 2) or (1, 2, 3).
 				err := makeTupleSpreadCountError(rest, restTuple.Len(), true)
 				err.AddHighlight(
-					"This tuple has "+klarerrs.FormatCount(rhs.Len(), "item"),
+					"This tuple has "+textformat.Count(rhs.Len(), "item"),
 					dc.rhsRange,
 				)
 				c.fileError(err, dc.fid)
@@ -166,12 +167,12 @@ func makeMismatchTupleDestructError(remaining []ast.Expression,
 ) *klarerrs.Error {
 	err := klarerrs.Slice(klarerrs.ErrMismatchTupleDestruct, remaining)
 	err.Label = "Not enough values on the right to assign to " +
-		klarerrs.FormatThis(len(remaining))
+		textformat.This(len(remaining))
 	if len(remaining) == 0 {
 		err.AddHighlight("The tuple on the right has no values to destructure", rhsRange)
 	} else {
 		err.AddHighlight(
-			"The tuple on the right has only "+klarerrs.FormatCount(rhsLen, "value"),
+			"The tuple on the right has only "+textformat.Count(rhsLen, "value"),
 			rhsRange,
 		)
 	}

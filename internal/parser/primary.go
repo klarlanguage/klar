@@ -10,6 +10,7 @@ import (
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/lexer"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 func (p *Parser) handleInvalidNumber(
@@ -123,7 +124,7 @@ func (p *Parser) ParseString() *ast.StringLiteral {
 		} else {
 			// TODO: End() is wrong
 			err := klarerrs.Position(klarerrs.ErrUnterminatedString, token.End() /* .Add(0, 1) */)
-			err.Label = "Expected closing " + klarerrs.Quote(string(a.QuoteStyle))
+			err.Label = "Expected closing " + textformat.Quote(string(a.QuoteStyle))
 			err.Highlights = append(err.Highlights, klarerrs.Highlight{
 				Range:   ranges.Offset(token.Position, 0, 1),
 				Message: "It was started here",

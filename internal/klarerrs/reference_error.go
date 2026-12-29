@@ -2,6 +2,8 @@ package klarerrs
 
 import (
 	"fmt"
+
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 const (
@@ -18,7 +20,7 @@ const (
 )
 
 func (e *Error) handleReferenceError() string {
-	name := Quote(e.Name)
+	name := textformat.Quote(e.Name)
 	switch e.Code {
 	default:
 		e.noMessage()
@@ -27,7 +29,7 @@ func (e *Error) handleReferenceError() string {
 		return fmt.Sprintf(
 			"Can't find item %s in enum %s",
 			name,
-			Quote(e.StringParam("enumName")),
+			quote(e.StringParam("enumName")),
 		)
 	case ErrUndefined:
 		return fmt.Sprintf("Can't find %s in scope", name)
@@ -35,7 +37,7 @@ func (e *Error) handleReferenceError() string {
 		return ""
 	case ErrExportUndefined:
 		module := e.StringParam("module")
-		return fmt.Sprintf("Can't find %s in module %s", name, Quote(module))
+		return fmt.Sprintf("Can't find %s in module %s", name, textformat.Quote(module))
 	case ErrLoopLabelUndefined:
 		isFunc := e.BoolParam("isFunc")
 		msg := fmt.Sprintf("Can't find a label named ':%s'", e.Name)
@@ -44,9 +46,9 @@ func (e *Error) handleReferenceError() string {
 		}
 		return msg
 	case ErrNotExported:
-		return name + " from module " + Quote(e.StringParam("module")) + " isn't public"
+		return name + " from module " + textformat.Quote(e.StringParam("module")) + " isn't public"
 	case ErrFieldNotFound:
-		return "Can't find a field or method named " + Quote(e.Name) + " in type " +
-			Quote(e.StringParam("type"))
+		return "Can't find a field or method named " + textformat.Quote(e.Name) + " in type " +
+			quote(e.StringParam("type"))
 	}
 }

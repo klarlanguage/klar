@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/klarlanguage/klar/internal/module/imports"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 const (
@@ -28,7 +29,7 @@ const (
 
 func (e *Error) handleModuleError() string {
 	i := e.ModuleErrorInfo()
-	path := Quote(i.ImportPath)
+	path := textformat.Quote(i.ImportPath)
 	switch e.Code {
 	default:
 		e.noMessage()
@@ -38,7 +39,7 @@ func (e *Error) handleModuleError() string {
 		if slices.Contains(imports.StdlibImports, base) {
 			return "Can't find a module named " + path + " in the standard library"
 		}
-		return "Can't find a module named " + Quote(i.ImportPath)
+		return "Can't find a module named " + textformat.Quote(i.ImportPath)
 	case ErrImporterError:
 		return fmt.Sprintf("Failed to import %s: %v", path, i.Err)
 	case ErrImporterNotFound:

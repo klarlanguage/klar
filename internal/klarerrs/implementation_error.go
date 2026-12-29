@@ -1,5 +1,7 @@
 package klarerrs
 
+import "github.com/klarlanguage/klar/internal/util/textformat"
+
 const (
 	_ Code = ImplementationErrorPrefix + iota
 
@@ -23,11 +25,12 @@ func (e *Error) handleImplementationError() string {
 		return ""
 
 	case ErrReservedJSKeyword:
-		return Quote(e.Name) + " is a reserved keyword in JavaScript and can't be used as a name"
+		return quote(e.Name) + " is a reserved keyword in JavaScript and can't be used as a name"
 	case ErrConstructorName:
-		return Capitalize(WithA(e.Name)) + " can't be named 'constructor' in JavaScript"
+		return textformat.Capitalize(textformat.A(e.Name)) +
+			" can't be named 'constructor' in JavaScript"
 	case ErrInvalidJSName:
 		e.Hint("An identifier in JavaScript can be any Klar identifier or keyword that isn't reserved in JavaScript. They can also contain '$'.")
-		return Quote(e.Name) + " isn't a valid JavaScript identifier"
+		return quote(e.Name) + " isn't a valid JavaScript identifier"
 	}
 }

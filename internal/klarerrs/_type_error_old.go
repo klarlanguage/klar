@@ -1,5 +1,12 @@
 package klarerrs
 
+import (
+	"fmt"
+
+	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
+)
+
 // Error codes for the previous type checker implementation. This file
 // exists for reference only.
 
@@ -41,30 +48,30 @@ func (e *Error) _() string {
 		case e.Params["mode"] == 1:
 			return fmt.Sprintf(
 				"TypeError: Invalid recursive type in %s",
-				Quote(types[0]),
+				quote(types[0]),
 			)
 		// Defined in terms of itself: type A = A
 		case e.BoolParam("isSelf"):
 			return fmt.Sprintf(
 				"TypeError: Type %s references itself",
-				Quote(types[0]),
+				quote(types[0]),
 			)
 		}
 		// Other cycle
 		return fmt.Sprintf(
 			"TypeError: Type cycle: %s and %s recursively reference each other",
-			Quote(types[0]), Quote(types[1]),
+			quote(types[0]), textformat.Quote(types[1]),
 		)
 	case ErrConflictingInherit:
 		if meth, _ := e.Params["method"].(*types.Function); meth != nil {
 			return fmt.Sprintf(
 				"TypeError: Method %s inherited from _ conflicts with already inherited method from _",
-				Quote(meth.StringNamed(name)),
+				quote(meth.StringNamed(name)),
 			)
 		}
 		return fmt.Sprintf(
 			"TypeError: Field %s inherited from _ conflicts with already inherited field from _",
-			Quote(name),
+			quote(name),
 		)
 	case ErrVariadicLast:
 		return "TypeError: Variadic parameter must be the last parameter"
@@ -80,13 +87,13 @@ func (e *Error) _() string {
 	case ErrNonStructReceiver:
 		return fmt.Sprintf(
 			"TypeError: Can't define method on %s: Type %[1]s is %s and is not a struct",
-			Quote(e.Name),
+			quote(e.Name),
 			QuoteType(gotType),
 		)
 	case ErrOverloadExists:
 		return fmt.Sprintf(
 			"TypeError: Overload %s was already defined at %s",
-			Quote(name), e.Params["origPos"].(ranges.Range).Start,
+			quote(name), e.Params["origPos"].(ranges.Range).Start,
 		)
 	case ErrMismatchedDistrib:
 		return fmt.Sprintf(

@@ -7,6 +7,7 @@ import (
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 func (c *Checker) parseType(expr ast.Type, ctx *Context, flags ...Flag) Type {
@@ -156,7 +157,7 @@ func (c *Checker) parseQualifiedTypeAlias(expr *ast.QualifiedTypeAlias,
 		err.Name = nsIdent.Name
 		err.Label = fmt.Sprintf(
 			"%s is %s, not a namespace",
-			quote(nsIdent.Name), klarerrs.WithA(kindOf(nsObj.Type)),
+			quote(nsIdent.Name), textformat.A(kindOf(nsObj.Type)),
 		)
 		c.fileError(err, ctx.File)
 		return InvalidType

@@ -11,6 +11,7 @@ import (
 	"github.com/klarlanguage/klar/internal/module/imports"
 	"github.com/klarlanguage/klar/internal/ranges"
 	"github.com/klarlanguage/klar/internal/target"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 // Importer resolves import paths to [Module]s.
@@ -195,7 +196,7 @@ func (c *Checker) reportImportError(importPath string, err error,
 
 	// Helpful error label
 	importPathBase, _, _ := strings.Cut(importPath, ".")
-	quotedImportPath := klarerrs.Quote(importPath)
+	quotedImportPath := textformat.Quote(importPath)
 	switch {
 	case kerr.Code == klarerrs.ErrNoPublicExports:
 		kerr.Label = quotedImportPath + " doesn't provide anything to import"
@@ -258,12 +259,12 @@ func (ns *Namespace) lookupExport(target string) (*Object, *klarerrs.Error) {
 		).SetParam("module", ns.ImportPath)
 		err.Label = fmt.Sprintf(
 			"%s doesn't export %s",
-			klarerrs.Quote(ns.ImportPath), klarerrs.Quote(target),
+			textformat.Quote(ns.ImportPath), textformat.Quote(target),
 		)
 		if obj != nil {
 			err.Code = klarerrs.ErrNotExported
 			err.AddDetail(
-				klarerrs.Quote(target)+" was declared here, and it isn't public",
+				textformat.Quote(target)+" was declared here, and it isn't public",
 				obj.FilePath(), obj.Range,
 			)
 		}

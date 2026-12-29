@@ -18,10 +18,10 @@ import (
 	"github.com/klarlanguage/klar/internal/cli/ansi"
 	"github.com/klarlanguage/klar/internal/config/glaslock"
 	"github.com/klarlanguage/klar/internal/config/glaspack"
-	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/module"
 	"github.com/klarlanguage/klar/internal/pm/git"
 	"github.com/klarlanguage/klar/internal/util/manifest"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 	"github.com/klarlanguage/klar/internal/version"
 )
 
@@ -98,7 +98,7 @@ func (p *gitPackage) validateSpec(ic *installContext) {
 		if err != nil {
 			cli.Failuref(
 				"Invalid version %s for dependency %s",
-				klarerrs.Quote(cleaned), klarerrs.Quote(p.url),
+				textformat.Quote(cleaned), textformat.Quote(p.url),
 			)
 		}
 		providedVer = &v
@@ -178,7 +178,7 @@ func (p *gitPackage) validateSpec(ic *installContext) {
 		cli.FailureDetailf(
 			"Couldn't find a tag for version %s in the repository at %s\n\n",
 			allTagsMsg,
-			klarerrs.Quote(p.rawSpec), klarerrs.Quote(p.url),
+			textformat.Quote(p.rawSpec), textformat.Quote(p.url),
 		)
 	case p.specKind == glaspack.BranchRef:
 		allBranches := listGitEntriesWithPrefix(b.String(), "refs/heads/")
@@ -192,7 +192,7 @@ func (p *gitPackage) validateSpec(ic *installContext) {
 		cli.FailureDetailf(
 			"Couldn't find a branch named %s in the repository at %s\n\n",
 			allBranchesMsg,
-			klarerrs.Quote(p.rawSpec), klarerrs.Quote(p.url),
+			textformat.Quote(p.rawSpec), textformat.Quote(p.url),
 		)
 	}
 }
@@ -237,7 +237,7 @@ func (p *gitPackage) validateShortCommit(ic *installContext) {
 		if err.ExitCode() == 1 {
 			cli.Failuref(
 				"Can't find commit %s in repository %s",
-				klarerrs.Quote(p.rawSpec), klarerrs.Quote(p.url),
+				textformat.Quote(p.rawSpec), textformat.Quote(p.url),
 			)
 		}
 		cli.FailureDetailf(
@@ -275,7 +275,7 @@ func (p *gitPackage) getPackage(ic *installContext) {
 	if _, err := os.Stat(dir); err != nil && errors.Is(err, fs.ErrNotExist) {
 		cli.Failuref(
 			"Can't find subdirectory %s in repository %s",
-			klarerrs.Quote(ic.Flag("subdir").String()), klarerrs.Quote(p.url),
+			textformat.Quote(ic.Flag("subdir").String()), textformat.Quote(p.url),
 		)
 	}
 	pkgInfo := manifest.GetPackageInfo(dir)

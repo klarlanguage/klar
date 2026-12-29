@@ -9,6 +9,7 @@ import (
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/lexer"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 func (p *Parser) ParseBinaryExpression(left ast.Expression, bp BindingPower) *ast.BinaryExpression {
@@ -153,7 +154,7 @@ func (p *Parser) multidirCompareErr(ops []ast.Operator, got lexer.TokenType) {
 				" (e.g. 'a < b > c' to 'a < b && b > c')",
 		)
 	}
-	p.ErrorLabelled(err, klarerrs.Quote(next.String())+" must be used")
+	p.ErrorLabelled(err, textformat.Quote(next.String())+" must be used")
 }
 
 func (p *Parser) ParseParenExpression() ast.Expression {

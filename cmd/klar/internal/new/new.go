@@ -9,7 +9,7 @@ import (
 	"github.com/klarlanguage/klar/internal/cli"
 	"github.com/klarlanguage/klar/internal/cli/ansi"
 	"github.com/klarlanguage/klar/internal/cli/prompt"
-	"github.com/klarlanguage/klar/internal/klarerrs"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 	"github.com/klarlanguage/klar/pkg/argparse"
 	"golang.org/x/term"
 )
@@ -140,5 +140,5 @@ func makeInvalidPkgNameMsg(name string) string {
 	if name == "" {
 		return "The package name can't be empty"
 	}
-	return klarerrs.Quote(name) + ` isn't a valid Klar package name. A package name can contain letters, numbers, underscores, and optionally 1 slash in between.`
+	return textformat.Quote(name) + ` isn't a valid Klar package name. A package name can contain letters, numbers, underscores, and optionally 1 slash in between.`
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/lexer"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 //go:generate go tool stringer -type=Code
@@ -69,7 +70,7 @@ func (c *Code) UnmarshalText(b []byte) error {
 	s := string(b)
 	var ok bool
 	if *c, ok = ErrorCodeMap[s]; !ok {
-		return errors.New("Unknown error or warning code " + Quote(s))
+		return errors.New("Unknown error or warning code " + textformat.Quote(s))
 	}
 	return nil
 }

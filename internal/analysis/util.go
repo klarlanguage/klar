@@ -5,11 +5,12 @@ import (
 	"fmt"
 
 	"github.com/klarlanguage/klar/internal/klarerrs"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 func sortByOrder(a, b *Object) int { return cmp.Compare(a.Order, b.Order) }
 
-func quote(s string) string { return klarerrs.Quote(s) }
+func quote(s string) string { return textformat.Quote(s) }
 
 func repeatWithItem[T any](item T, count int) []T {
 	result := make([]T, count)

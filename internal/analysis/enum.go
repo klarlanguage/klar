@@ -8,6 +8,7 @@ import (
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 type Enum struct {
@@ -206,7 +207,7 @@ func (c *Checker) checkOrInferEnumValue(ei *EnumItem,
 		err := typeMismatch(ei.Enum.ItemType, ce.Type, expr.GetRange())
 		if !firstRange.IsZero() {
 			err.AddHighlight(
-				"First value of the enum has type "+klarerrs.Quote(ei.Enum.ItemType.String()),
+				"First value of the enum has type "+textformat.Quote(ei.Enum.ItemType.String()),
 				*firstRange,
 			)
 		}
@@ -220,7 +221,7 @@ func (c *Checker) checkOrInferEnumValue(ei *EnumItem,
 		err.SetParam("key", ei.Name)
 		err.SetParam("otherKey", otherItem.Name)
 		err.AddDetail(
-			"Item "+klarerrs.Quote(otherItem.Name)+" was declared here",
+			"Item "+textformat.Quote(otherItem.Name)+" was declared here",
 			c.Module.ResolveFile(ei.File), expr.GetRange(),
 		)
 		c.fileError(err, ei.File)

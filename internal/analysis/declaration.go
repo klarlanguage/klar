@@ -6,6 +6,7 @@ import (
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/klarerrs"
 	"github.com/klarlanguage/klar/internal/ranges"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 type DeclarationInfo struct {
@@ -237,7 +238,7 @@ func (c *Checker) collectInitializers(ctx *Context, typeName string, inits []*Ov
 		det := []klarerrs.Detail{{
 			File:    selfObj.FilePath(),
 			Range:   selfObj.Range,
-			Message: klarerrs.Quote(typeName) + " was declared here",
+			Message: textformat.Quote(typeName) + " was declared here",
 		}}
 		for _, o := range inits {
 			node := o.info.node.(*ast.FunctionDeclaration)
@@ -314,7 +315,7 @@ func (c *Checker) validateReceiver(name string, self *Object,
 		det := []klarerrs.Detail{{
 			File:    self.FilePath(),
 			Range:   self.Range,
-			Message: klarerrs.Quote(name) + " was declared here",
+			Message: textformat.Quote(name) + " was declared here",
 		}}
 		for _, meth := range methods {
 			err := klarerrs.Node(klarerrs.ErrMethodInOtherScope, meth.decl)

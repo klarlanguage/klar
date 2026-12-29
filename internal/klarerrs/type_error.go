@@ -3,6 +3,8 @@ package klarerrs
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 const (
@@ -129,7 +131,7 @@ const (
 )
 
 func (e *Error) handleTypeError() string {
-	name := Quote(e.Name)
+	name := textformat.Quote(e.Name)
 	info, _ := e.Info.(TypeErrorInfo)
 	switch e.Code {
 	default:
@@ -137,8 +139,8 @@ func (e *Error) handleTypeError() string {
 		return ""
 
 	case ErrTypeMismatch:
-		return "Type mismatch: Expected type " + Quote(info.ExpectedType) +
-			", but this has type " + Quote(info.GotType)
+		return "Type mismatch: Expected type " + textformat.Quote(info.ExpectedType) +
+			", but this has type " + textformat.Quote(info.GotType)
 	case ErrAliasSelfType:
 		if e.BoolParam("initializer") {
 			return "The target of an initializer can't be a type alias"
@@ -153,13 +155,13 @@ func (e *Error) handleTypeError() string {
 		kind := e.StringParam("kind")
 		return kind + " can only inherit " + allowed
 	case ErrAliasAndMethodSameName:
-		return "Method alias " + Quote(name) + " has the same name as another method"
+		return "Method alias " + textformat.Quote(name) + " has the same name as another method"
 	case ErrEnumSameValue:
 		key := e.StringParam("key")
 		otherKey := e.StringParam("otherKey")
 		return fmt.Sprintf(
 			"Enum item %s has the same value as %s",
-			Quote(key), Quote(otherKey),
+			quote(key), textformat.Quote(otherKey),
 		)
 	case ErrUnknownAttribute:
 		return "I don't recognize the " + name + " attribute"
@@ -182,7 +184,7 @@ func (e *Error) handleTypeError() string {
 		return msg
 	case ErrNotAType:
 		actual := e.StringParam("kind")
-		return name + " is " + WithA(actual) + ", not a type"
+		return name + " is " + textformat.A(actual) + ", not a type"
 	case ErrInvalidRestType:
 		return "'...' can only be used as a function parameter"
 	case ErrNonBoolWhileCond:
@@ -194,7 +196,7 @@ func (e *Error) handleTypeError() string {
 		} else {
 			kind += " value"
 		}
-		msg := kind + " of type " + Quote(info.GotType) + " must be unwrapped"
+		msg := kind + " of type " + textformat.Quote(info.GotType) + " must be unwrapped"
 		if before := e.StringParam("before"); before != "" {
 			msg += " " + before
 		}
@@ -204,17 +206,17 @@ func (e *Error) handleTypeError() string {
 	case ErrMultipleIntIterVars:
 		return "Only 1 loop variable is allowed when iterating over an Int"
 	case ErrTypeAsValue:
-		return "Can't use type " + Quote(e.Name) + " as a value"
+		return "Can't use type " + textformat.Quote(e.Name) + " as a value"
 	case ErrNotIterable:
 		if info.GotType == "Float" {
 			e.Hint("Define a range or convert the value to an Int to iterate over it.")
 			return "Can't iterate over a Float"
 		}
 		e.Hint("Iterable types include lists, Strings, Ints, and maps.")
-		return "Can't iterate over type " + Quote(info.GotType)
+		return "Can't iterate over type " + textformat.Quote(info.GotType)
 	case ErrInvalidRangeType:
 		e.Hint("You can range over String, Int, and Float")
-		return "Can't range over type " + Quote(info.GotType)
+		return "Can't range over type " + textformat.Quote(info.GotType)
 	case ErrStepWithStringRange:
 		return "A step can't be specified when ranging over type String"
 	case ErrNonConstStringRange:
@@ -223,47 +225,47 @@ func (e *Error) handleTypeError() string {
 		return "'..<' can't be used when ranging over type String"
 	case ErrMismatchTupleDestruct:
 		return "The tuple on the right-hand side doesn't have enough values to assign to " +
-			FormatThisWord(e.IntParam("remaining"), "destructured variable")
+			textformat.ThisWord(e.IntParam("remaining"), "destructured variable")
 	case ErrTupleRestDestruct:
-		name := "the target" /* Quote(e.Name) */
+		name := "the target" /* textformat.Quote(e.Name) */
 		return "A rest in a tuple destructure must give " + name + " at least 2 items"
 
 	case ErrNegateNonNumeric:
 		return "The expression after '-' must be a number"
 	case ErrInvalidIndexType:
-		return "Can't index type " + Quote(info.GotType)
+		return "Can't index type " + textformat.Quote(info.GotType)
 	case ErrNonNumericIndex:
 		if e.BoolParam("slice") {
 			return "A " + info.ExpectedType + " must be sliced with Int indices"
 		}
 		return "A " + info.ExpectedType + " must be indexed with an Int"
 	case ErrInvalidMapIndex:
-		return "Map with type " + Quote(e.Name) +
+		return "Map with type " + textformat.Quote(e.Name) +
 			" must be indexed with the same type as its keys, which is " +
-			Quote(info.ExpectedType)
+			quote(info.ExpectedType)
 	case ErrFieldNotFound:
-		return "Can't find a field or method named " + Quote(e.Name) +
-			" on type " + Quote(e.StringParam("type"))
+		return "Can't find a field or method named " + textformat.Quote(e.Name) +
+			" on type " + textformat.Quote(e.StringParam("type"))
 	case ErrInvalidComputedIndex:
-		return "Can't use type " + Quote(info.GotType) + " to index type " + Quote(e.Name)
+		return "Can't use type " + textformat.Quote(info.GotType) + " to index type " + textformat.Quote(e.Name)
 	case ErrDotIndexRequired:
-		return "Type " + Quote(e.Name) + "'s fields must be accessed via a dot-index"
+		return "Type " + textformat.Quote(e.Name) + "'s fields must be accessed via a dot-index"
 	case ErrInvalidArithType:
 		var stringTimesInt string
 		if e.Name == "*" {
 			// Make the message factually correct
 			stringTimesInt = ", or with 'String * Int'"
 		}
-		return "The " + Quote(e.Name) + " operator is only supported with numeric operands" +
+		return "The " + textformat.Quote(e.Name) + " operator is only supported with numeric operands" +
 			stringTimesInt
 	case ErrInvalidStringMult:
 		return "Type String can only be multiplied by Int"
 	case ErrFieldAndMethodSameName:
-		return "Method " + Quote(e.Name) + " has the same name as a field on type " +
-			Quote(e.StringParam("type"))
+		return "Method " + textformat.Quote(e.Name) + " has the same name as a field on type " +
+			quote(e.StringParam("type"))
 	case ErrOverloadReturnMismatch:
-		return "Overloads of " + Quote(e.Name) + " must return the same type, " +
-			Quote(info.ExpectedType) + ", but this one returns " + Quote(info.GotType)
+		return "Overloads of " + textformat.Quote(e.Name) + " must return the same type, " +
+			quote(info.ExpectedType) + ", but this one returns " + textformat.Quote(info.GotType)
 	case ErrInvalidInitReturn:
 		return fmt.Sprintf(
 			"An initializer for '%s' must return '%[1]s', 'Result<%[1]s>', or '%[1]s?'",
@@ -290,7 +292,7 @@ func (e *Error) handleTypeError() string {
 	case ErrNotAFunction:
 		return "Type " + e.Name + " isn't a function and can't be called"
 	case ErrIndexEnumMethod:
-		return "Method " + Quote(e.Name) + " can only be accessed on each of the enum's items, not the enum itself"
+		return "Method " + textformat.Quote(e.Name) + " can only be accessed on each of the enum's items, not the enum itself"
 	case ErrNotOptionalType:
 		return "'none' can only be assigned to an optional type"
 	case ErrInvalidCollectionType:
@@ -302,11 +304,11 @@ func (e *Error) handleTypeError() string {
 	case ErrIntTimesString:
 		return "In string multiplication, the String operand must be on the left-hand side"
 	case ErrInvalidStrMatchType:
-		return "Can't pattern-match " + WithA(e.Name) + " inside a string"
+		return "Can't pattern-match " + textformat.A(e.Name) + " inside a string"
 	case ErrRedundantStrMatch:
 		return "The type of a string pattern-match variable is already a String"
 	case ErrUnknownRegexFlag:
-		msg := "I don't recognize the " + Quote(e.Name) + " regex flag"
+		msg := "I don't recognize the " + textformat.Quote(e.Name) + " regex flag"
 		if targ := e.StringParam("target"); targ != "" {
 			msg += " on the " + targ + " target"
 		}
@@ -323,7 +325,7 @@ func (e *Error) handleTypeError() string {
 	case ErrWhenTrueMismatch:
 		return "A case in a 'when' expression with no subjects must evaluate to type Bool"
 	case ErrEnumItemNoParams:
-		return "Enum item " + Quote(e.Name) + " takes no parameters"
+		return "Enum item " + textformat.Quote(e.Name) + " takes no parameters"
 	case ErrWrongParamCount:
 		exp, got := e.StringParam("expected"), e.IntParam("got")
 		if exp == "0" {
@@ -379,7 +381,7 @@ func (e *Error) handleTypeError() string {
 	case ErrMissingReturnInWhen:
 		return "Not all cases in this 'when' statement return"
 	case ErrInvalidAssignType:
-		return "You can't assign to " + WithA(e.Name)
+		return "You can't assign to " + textformat.A(e.Name)
 	case ErrInvalidEnumValue:
 		return "An enum item's value must be a String, Int, or Float"
 	case ErrAssignToReadonly:

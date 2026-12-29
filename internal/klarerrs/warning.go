@@ -1,6 +1,10 @@
 package klarerrs
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/klarlanguage/klar/internal/util/textformat"
+)
 
 const (
 	_ Code = WarningPrefix + iota
@@ -20,7 +24,7 @@ func (e *Error) handleWarning() string {
 		return ""
 	case WarnUnused:
 		kind := e.StringParam("kind")
-		return fmt.Sprintf("%s %s is never used", Capitalize(kind), Quote(e.Name))
+		return fmt.Sprintf("%s %s is never used", textformat.Capitalize(kind), textformat.Quote(e.Name))
 	case WarnNotEqualOr:
 		return "This logical expression is always true: did you mean to use '&&' to compare inequality?"
 	case WarnOverloadResolve:

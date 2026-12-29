@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/klarlanguage/klar/internal/klarerrs"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 	"github.com/klarlanguage/klar/pkg/klon/ast"
 	"github.com/klarlanguage/klar/pkg/klon/klonerrs"
 	"github.com/klarlanguage/klar/pkg/klon/klonflags"
@@ -226,7 +226,7 @@ func makeEnumDecoder(optsKey string) decodeFunc {
 			allOpts := strings.Join(slices.Sorted(maps.Keys(opts)), ", ")
 			return decodeError(
 				klonerrs.ErrInvalidEnumOption, rv, val,
-				"Invalid option %s: Expected one of: %s", klarerrs.Quote(input), allOpts,
+				"Invalid option %s: Expected one of: %s", textformat.Quote(input), allOpts,
 			)
 		}
 		rv.Set(reflect.ValueOf(enumVal))

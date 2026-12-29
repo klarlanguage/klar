@@ -6,6 +6,7 @@ import (
 
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/lexer"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 )
 
 const (
@@ -273,7 +274,7 @@ func (e *Error) handleSyntaxError() string {
 			return "I expected 1-6 hexadecimal digits (0-9, a-f or A-F) between { }"
 		case lexer.ErrCharEscapeUnknown:
 			esc := e.StringParam("escape")
-			return "Unknown character escape " + Quote(esc)
+			return "Unknown character escape " + textformat.Quote(esc)
 		case lexer.ErrEscapeTooShort:
 			if kind == lexer.EscInterpolation {
 				return "A string interpolation can't be empty"
@@ -293,13 +294,13 @@ func (e *Error) handleSyntaxError() string {
 		}
 	case ErrCurlyQuote:
 		alt := e.StringParam("alt")
-		return "Use the straight quotation mark " + Quote(alt) + " instead of a curly quotation mark"
+		return "Use the straight quotation mark " + textformat.Quote(alt) + " instead of a curly quotation mark"
 	case ErrNoForIterator:
 		return "Missing variables or expression in 'for' loop"
 	case ErrEmptyGeneric:
 		return "At least 1 type is required inside '<...>'"
 	case ErrRedeclaredGeneric:
-		return "Generic " + Quote(e.Name) + " was already declared"
+		return "Generic " + textformat.Quote(e.Name) + " was already declared"
 	case ErrInvalidPublic:
 		return "Expected a declaration after 'public' modifier"
 	case ErrTrailingSeparator:
@@ -500,29 +501,29 @@ func (e *Error) handleSyntaxError() string {
 		if oldKind != newKind {
 			as = " as a " + oldKind
 		}
-		return Quote(e.Name) + " was already declared" + as
+		return textformat.Quote(e.Name) + " was already declared" + as
 	case ErrTopLevel:
 		return "Only 'main.klar' and single-file modules can have top-level statements"
 	case ErrImportShadow:
 		name := e.StringParam("name")
 		importPath := e.StringParam("import")
 		if importPath != "" {
-			importPath = " from " + Quote(importPath)
+			importPath = " from " + textformat.Quote(importPath)
 		}
-		return "The import " + Quote(name) + importPath +
+		return "The import " + textformat.Quote(name) + importPath +
 			" has the same name as an existing object in this module"
 	case ErrRedeclaredField:
 		name := e.Node.(ast.Identifier).Name
 		kind := e.StringParam("kind")
 		if kind == "enum" {
-			return "Item " + Quote(name) + " was already declared in this enum"
+			return "Item " + textformat.Quote(name) + " was already declared in this enum"
 		}
-		return "The field " + Quote(name) + " was already declared in this " + kind
+		return "The field " + textformat.Quote(name) + " was already declared in this " + kind
 	case ErrVarConstMixInDecl:
 		return "Can't declare variable and constants in the same statement"
 	case ErrDuplicateInheritedType:
 		name := e.StringParam("name")
-		return "Type " + Quote(name) + " was already inherited"
+		return "Type " + textformat.Quote(name) + " was already inherited"
 	case ErrNoDeclAfterAttr:
 		return "Attributes must be followed by a declaration"
 	case ErrMisplacedControlStmt:
@@ -530,16 +531,16 @@ func (e *Error) handleSyntaxError() string {
 		if _, ok := e.Node.(*ast.StopStatement); ok {
 			kind = "stop"
 		}
-		return "A " + Quote(kind) +
+		return "A " + textformat.Quote(kind) +
 			" statement can only be used within a 'for', 'when', or 'while' statement"
 	case ErrRedeclaredOverload:
-		return "Overload " + Quote(e.Name) + " was already declared"
+		return "Overload " + textformat.Quote(e.Name) + " was already declared"
 	case ErrVariadicDefault:
 		return "A variadic parameter can't have a default value"
 	case ErrNonNameInGeneric:
 		return "The left-hand side of a generic type reference must be a type name"
 	case ErrNumberTooBig:
-		return "The number " + Quote(e.Name) + " is too large"
+		return "The number " + textformat.Quote(e.Name) + " is too large"
 	/* case ErrRedeclaredParamLabel:
 	return "" */
 	case ErrReturnOutsideFunc:
@@ -558,7 +559,7 @@ func (e *Error) handleSyntaxError() string {
 		}
 		return fmt.Sprintf(
 			"%s: Expected %s, but this case has %d",
-			title, FormatCount(exp, "subject"), got,
+			title, textformat.Count(exp, "subject"), got,
 		)
 	case ErrInvalidMethodAlias:
 		return "The right-hand side of a method alias must be in the format '.method'"
@@ -578,7 +579,7 @@ func (e *Error) handleSyntaxError() string {
 		e.Hint(
 			"A body isn't required if the function is '@external', but can still be provided as a fallback implementation.",
 		)
-		return "Function " + Quote(e.Name) + " is missing a body"
+		return "Function " + textformat.Quote(e.Name) + " is missing a body"
 	case ErrTryOutsideFunc:
 		return "A 'try' expression can only be used inside functions"
 	case ErrAssertionsRestricted:
@@ -592,7 +593,7 @@ func (e *Error) handleSyntaxError() string {
 		return "A function call isn't allowed in a top-level variable declaration"
 	case ErrNotAllowedInInterp:
 		return "A string or regex interpolation can't contain " +
-			WithA(e.StringParam("kind"))
+			textformat.A(e.StringParam("kind"))
 	case ErrNonLiteralInAttr:
 		return "A parameter to an attribute must be a literal"
 	case ErrLeadingDecimalPoint:
@@ -602,7 +603,7 @@ func (e *Error) handleSyntaxError() string {
 	case ErrReturnInPipelineExpr:
 		return "A 'return' step can only be used in a pipeline used a statement"
 	case ErrPositionalFieldProvided:
-		return "The " + Quote(e.Name) + " field was already provided, without a label"
+		return "The " + textformat.Quote(e.Name) + " field was already provided, without a label"
 	case ErrAmbiguousLogicalChain:
 		return "Mixing '&&' and '||' in a chain is ambiguous"
 	case ErrStringInSegmentMatch:

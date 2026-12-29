@@ -9,7 +9,7 @@ import (
 
 	"github.com/klarlanguage/klar/internal/cli"
 	"github.com/klarlanguage/klar/internal/cli/ansi"
-	"github.com/klarlanguage/klar/internal/klarerrs"
+	"github.com/klarlanguage/klar/internal/util/textformat"
 	"github.com/klarlanguage/klar/pkg/argparse"
 )
 
@@ -50,8 +50,8 @@ func (c *Command) handleFlagError(err error) {
 			"<**>Too many arguments provided:</**> <c!>%s</c!>\n"+
 				"Expected %s, but %s provided.\n\n%s",
 			strings.Join(err.Extra, " "),
-			klarerrs.FormatCount(len(c.Flags.Pattern), "argument"),
-			klarerrs.FormatCountCustom(len(err.Extra), "none were", "1 was", "%d were"),
+			textformat.Count(len(c.Flags.Pattern), "argument"),
+			textformat.FormatCountCustom(len(err.Extra), "none were", "1 was", "%d were"),
 			c.ArgUsage(),
 		)
 		forMoreHelp()
@@ -70,7 +70,7 @@ func (c *Command) handleFlagError(err error) {
 		typ := argparse.TypeNames[err.Type]
 		cli.ColorErrorfln(
 			"<**>Expected %s value for flag <c!>%s</c!></**>",
-			klarerrs.WithA(typ), argparse.FormatFlag(err.Flag),
+			textformat.A(typ), argparse.FormatFlag(err.Flag),
 		)
 		if c.Flags.FlagDefs[err.Flag].Type == argparse.TypeEnum {
 			opts := slices.Sorted(maps.Keys(c.Flags.GetOptions(err.Flag)))
