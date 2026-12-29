@@ -176,45 +176,45 @@ func PrintInterfaceError(err *InterfaceError) {
 
 // PrintInterfaceOrKlonError is [PrintInterfaceError], but uses b's [Reporter] to
 // report Klon errors if needed.
-func (ld *Compiler) PrintInterfaceOrKlonError(err *InterfaceError) {
+func (c *Compiler) PrintInterfaceOrKlonError(err *InterfaceError) {
 	if IsKlonError(err) {
-		ld.PrintKlonError(err)
+		c.PrintKlonError(err)
 	} else {
 		PrintInterfaceError(err)
 	}
 }
 
-func (ld *Compiler) PrintKlonError(ierr *InterfaceError) {
+func (c *Compiler) PrintKlonError(ierr *InterfaceError) {
 	kind := "configuration"
 	if filepath.Base(ierr.Value) == module.ManifestFile {
 		kind = "manifest"
 	}
 	cli.ColorErrorfln("<**>Failed to parse %s:</**>\n", kind)
 
-	if err := ld.printKlonDiagnostic(ierr.Err.(*klon.Error), ierr.Value, ""); err != nil {
+	if err := c.printKlonDiagnostic(ierr.Err.(*klon.Error), ierr.Value, ""); err != nil {
 		PrintInterfaceError(ierr)
 		return
 	}
 }
 
-func (ld *Compiler) printKlonDiagnostic(err *klon.Error, file, title string) error {
+func (c *Compiler) printKlonDiagnostic(err *klon.Error, file, title string) error {
 	// Load tokens for reporter
-	if !ld.Reporter.FileLoaded(file) {
+	if !c.Reporter.FileLoaded(file) {
 		relPath := file
 		if filepath.IsAbs(file) {
-			relPath = util.RelPath(ld.WorkDir, file)
+			relPath = util.RelPath(c.WorkDir, file)
 		}
-		content, err := fs.ReadFile(ld.FS, file)
+		content, err := fs.ReadFile(c.FS, file)
 		if err != nil {
 			return nil
 		}
-		ld.Reporter.LoadFile(file, relPath, makeKlonTokens(content))
+		c.Reporter.LoadFile(file, relPath, makeKlonTokens(content))
 	}
-	_, err2 := ld.Reporter.Report(&errorWithFile{err, file, title})
+	_, err2 := c.Reporter.Report(&errorWithFile{err, file, title})
 	return err2
 }
 
-func (ld *Compiler) PrintKlonWarnings(warn []*klon.Error, file string) {
+func (c *Compiler) PrintKlonWarnings(warn []*klon.Error, file string) {
 	if len(warn) == 0 {
 		return
 	}
@@ -234,7 +234,7 @@ func (ld *Compiler) PrintKlonWarnings(warn []*klon.Error, file string) {
 		)
 	}
 	for _, err := range warn {
-		if err := ld.printKlonDiagnostic(err, file, title); err != nil {
+		if err := c.printKlonDiagnostic(err, file, title); err != nil {
 			cli.CustomError(ansi.CodeBoldBrightYellow, title, err.Error())
 		}
 	}
@@ -288,10 +288,10 @@ func IsKlonError(err error) bool {
 	return ok
 }
 
-func (ld *Compiler) FailWithError(err error) {
+func (c *Compiler) FailWithError(err error) {
 	switch err := err.(type) {
 	case *InterfaceError:
-		ld.PrintInterfaceOrKlonError(err)
+		c.PrintInterfaceOrKlonError(err)
 	case *FilesystemError:
 		cli.FailureError(err)
 	default:
@@ -302,22 +302,22 @@ func (ld *Compiler) FailWithError(err error) {
 
 // hasErrs is whether errs contains errors that fail compilation. If all
 // errs are warnings, or errs is empty, hasErrs is false.
-func (ld *Compiler) sendErrors(errs []*klarerrs.Error) (hasErrs, isMax bool) {
+func (c *Compiler) sendErrors(errs []*klarerrs.Error) (hasErrs, isMax bool) {
 	if len(errs) == 0 {
 		return false, false
 	}
-	ld.collectMu.Lock()
-	defer ld.collectMu.Unlock()
+	c.collectMu.Lock()
+	defer c.collectMu.Unlock()
 	for _, err := range errs {
 		if err.IsWarning() {
-			ld.Warnings = append(ld.Warnings, err)
+			c.Warnings = append(c.Warnings, err)
 			// TODO: Warnings as errors
 			continue
 		}
-		ld.Errors = append(ld.Errors, err)
+		c.Errors = append(c.Errors, err)
 		hasErrs = true
-		if len(ld.Errors) > MaxErrors {
-			ld.Errors = ld.Errors[:MaxErrors]
+		if len(c.Errors) > MaxErrors {
+			c.Errors = c.Errors[:MaxErrors]
 			return true, true
 		}
 	}
@@ -325,12 +325,12 @@ func (ld *Compiler) sendErrors(errs []*klarerrs.Error) (hasErrs, isMax bool) {
 }
 
 // PrintError prints an error to the error printer.
-func (ld *Compiler) PrintError(err *klarerrs.Error) (int64, error) {
-	return ld.Reporter.Report(err)
+func (c *Compiler) PrintError(err *klarerrs.Error) (int64, error) {
+	return c.Reporter.Report(err)
 }
 
-func (ld *Compiler) PrintAllErrors(errs []*klarerrs.Error) {
+func (c *Compiler) PrintAllErrors(errs []*klarerrs.Error) {
 	for _, err := range errs {
-		ld.PrintError(err)
+		c.PrintError(err)
 	}
 }

@@ -19,25 +19,25 @@ const MaxErrors = 10
 
 var errMaxErrors = errors.New("max errors reached")
 
-func (ld *Compiler) parseFile(m *Module, file string,
+func (c *Compiler) parseFile(m *Module, file string,
 	reporterMu, moduleMu *sync.Mutex,
 ) error {
 	// Use [StdParser] if [Compiler.Parser] isn't set
-	if ld.Parser == nil {
-		ld.UseStdParser()
+	if c.Parser == nil {
+		c.UseStdParser()
 	}
 
 	path := m.FilePath(file)
-	ld.Debug("Parsing file", slog.String("file", path))
-	shortPath, res, err := ld.Parser.Parse(path, ld.Logger, m.Stdin)
+	c.Debug("Parsing file", slog.String("file", path))
+	shortPath, res, err := c.Parser.Parse(path, c.Logger, m.Stdin)
 	if err != nil {
 		return err
 	}
 	moduleMu.Lock()
-	hasErrors, maxErrors := ld.sendErrors(res.Errors)
+	hasErrors, maxErrors := c.sendErrors(res.Errors)
 	if hasErrors {
 		m.Failed = true
-		ld.Error("File has syntax errors", slog.String("file", path))
+		c.Error("File has syntax errors", slog.String("file", path))
 	}
 	m.Programs[file] = res.Program
 	m.ModTimes[file] = res.ModTime
@@ -45,7 +45,7 @@ func (ld *Compiler) parseFile(m *Module, file string,
 
 	// Load tokens into error reporter
 	reporterMu.Lock()
-	ld.Reporter.LoadFile(path, shortPath, res.Tokens)
+	c.Reporter.LoadFile(path, shortPath, res.Tokens)
 	reporterMu.Unlock()
 
 	if maxErrors {

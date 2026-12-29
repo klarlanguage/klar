@@ -69,12 +69,12 @@ func DefaultReporter() *reporter.Reporter {
 
 var DefaultStdParserOptions = &parser.Options{MaxErrors: MaxErrors + 1}
 
-func (ld *Compiler) UseStdParser() {
-	ld.Parser = NewStdParser(ld.FS, ld.WorkDir, DefaultStdParserOptions)
+func (c *Compiler) UseStdParser() {
+	c.Parser = NewStdParser(c.FS, c.WorkDir, DefaultStdParserOptions)
 }
 
-func (ld *Compiler) ProgressHidden() bool {
-	_, ok := ld.Progress.(HiddenProgress)
+func (c *Compiler) ProgressHidden() bool {
+	_, ok := c.Progress.(HiddenProgress)
 	return ok
 }
 
@@ -182,29 +182,29 @@ func (d *Deps) Has(importPath string) bool {
 	return ok
 }
 
-func (ld *Compiler) Abs(path string) string {
+func (c *Compiler) Abs(path string) string {
 	if filepath.IsAbs(path) {
 		return path
 	}
-	return filepath.Join(ld.WorkDir, path)
+	return filepath.Join(c.WorkDir, path)
 }
 
-func (ld *Compiler) ResetState() {
-	ld.ResetErrorsAndWarnings()
+func (c *Compiler) ResetState() {
+	c.ResetErrorsAndWarnings()
 }
 
-func (ld *Compiler) ResetErrorsAndWarnings() {
+func (c *Compiler) ResetErrorsAndWarnings() {
 	// Error and warning slices from the previous session may have been passed
-	ld.Errors = ld.Errors[len(ld.Errors):]
-	ld.Warnings = ld.Warnings[len(ld.Errors):]
+	c.Errors = c.Errors[len(c.Errors):]
+	c.Warnings = c.Warnings[len(c.Warnings):]
 }
 
 // Logging
 // ==========
 
 // CloseLogger closes the logger if it is a [LogHandler] and the output file needs closing.
-func (ld *Compiler) CloseLogger() error {
-	if h, ok := ld.Logger.Handler().(*logger.LogHandler); ok {
+func (c *Compiler) CloseLogger() error {
+	if h, ok := c.Logger.Handler().(*logger.LogHandler); ok {
 		return h.Close()
 	}
 	return nil
