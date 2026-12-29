@@ -1,9 +1,9 @@
-import mylang.ast
+import mylang.ast.{Program}
 import mylang.lexer.{Lexer}
 import mylang.parser.{Parser, SyntaxError}
 
-public func parseString(input: String) -> Result<Command, [SyntaxError]>
+public func parseString(input: String) -> Result<Program, [SyntaxError]>
     = Lexer(input).tokenize() |> parseTokens
 
-public func parseTokens(tokens: [lexer.Token]) -> Result<Command, [SyntaxError]>
+public func parseTokens(tokens: [lexer.Token]) -> Result<Program, [SyntaxError]>
     = Parser(tokens).parse()

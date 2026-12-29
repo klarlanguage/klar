@@ -36,7 +36,7 @@ func (parser: Parser).parse() -> Result<Program, [SyntaxError]> {
                 next :loop
             }
         }
-        program.commands += [cmd]
+        program.commands += [cmd!!]
     }
     when errors.length {
         > 0 -> return errors
