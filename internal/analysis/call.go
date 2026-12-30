@@ -159,7 +159,11 @@ func (c *Checker) checkCallArgs(
 			if ok := c.checkDefaultEnumInit(und, args, ps, t); ok {
 				return
 			}
-			// TODO: Check arity count like below
+			if !c.checkArity(args, Arity{1, 1}, len(args), parens, t.FileID()) {
+				// TODO: Show a specific error that "type casts require exactly
+				// 1 parameter"
+				return
+			}
 			castParam = ps.params[0]
 		default:
 			if !c.checkArity(args, Arity{1, 1}, len(args), parens, t.FileID()) {

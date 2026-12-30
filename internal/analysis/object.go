@@ -24,6 +24,9 @@ type Object struct {
 	info    *DeclarationInfo
 }
 
+// TODO: Should we remove [Object.Module]? It should be equivalent to
+// [Object.Context].Module. Objects aren't added to a Context immediately.
+
 // NewObject returns a new [Object] without context information.
 func NewObject(
 	name string, fid FileID, rang ranges.Range, mod *Module, typ ObjectKind,

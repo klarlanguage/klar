@@ -93,3 +93,5 @@ func (m *Module) HasExports() bool {
 	}
 	return false
 }
+
+func (m *Module) FileNameMap() map[FileID]string { return m.fileID }

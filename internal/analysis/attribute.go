@@ -30,7 +30,7 @@ type Deprecation struct {
 	Use    string // What users should use instead
 	// Specific targets this is deprecated on. If not specified,
 	// the deprecation applies to all targets.
-	On []target.Target
+	On *[]target.Target
 }
 
 type External struct{}
@@ -87,11 +87,19 @@ func (c *Checker) parseAttribute(a *Attributes, attr *ast.Attribute,
 		c.fileError(err, fid)
 		return
 	}
+	var mode attrMode
+	switch name {
+	case "name":
+		mode = nameAttr
+	case "target":
+		mode = targetAttr
+	case "external":
+		mode = externalAttr
+	default:
+		// Other attributes are supported on all declarations
+	}
 	// Check if the attribute is supported on the current declaration type
-	if mode := map[string]attrMode{
-		"name": nameAttr, "target": targetAttr, "external": externalAttr,
-		// Attributes not in this map are supported on all declarations
-	}[name]; mode != 0 && !t.supports(mode) {
+	if mode != 0 && !t.supports(mode) {
 	}
 }
 

@@ -890,13 +890,14 @@ func (c *Checker) checkStructDotInitExpr(expr *ast.StructDotInit, t *Expr) {
 		return
 	case hint.Kind() == KindStruct || hint.Kind() == ErrorType:
 		// Valid
+		// TODO: Invalid if referring to a built-in type cast
 	default:
 		err := klarerrs.Node(klarerrs.ErrInvalidStructShorthand, expr)
 		err.Label = "Type " + quoteAka(hint) + " isn't a struct"
 		// Unions, optionals, and results can't be written as function callees
 		if isTypeName(hint) || IsConcreteType(hint) {
 			hintWithDiff(
-				err, "Replace '.' with "+quote(hint.String()),
+				err, "Replace '.' with the type you're casting to, "+quote(hint.String()) + ".",
 				klarerrs.DeletedRange{ranges.SingleChar(expr.Range.Start)},
 				klarerrs.AddedString{Pos: expr.Range.Start, String: hint.String()},
 			)
