@@ -107,11 +107,11 @@ func (c *Checker) checkWhenExpr(expr *ast.WhenExpression, t *Expr) {
 		//   .(a) | a -> ...
 		//  }
 		// `a` must be declared, with the same type, across all options (`|`)
-		for _, subj := range subjects {
+		for i, subj := range subjects {
 			if subj.IsImplicitTrue() {
 				break
 			}
-			vars := c.checkCommonPatternVars(subj.Options)
+			vars := c.checkCommonPatternVars(subj.Options, cs, i)
 			// Declare the variables into the body's context
 			for name, wv := range vars {
 				obj := NewObject(name, fid, wv.DeclRange, c.Module, nil)
@@ -509,7 +509,10 @@ func (c *Checker) checkImplicitTrueWhenPattern(expr ast.Expression, pat *WhenPat
 // or declared with mismatched types will be in vars with type [InvalidType].
 // The range of each returned [WhenVar] will be that of its declaration in the
 // first option.
-func (c *Checker) checkCommonPatternVars(opts []*WhenPattern) (vars map[string]WhenVar) {
+func (c *Checker) checkCommonPatternVars(
+	opts []*WhenPattern, cs *ast.WhenCase, subjI int,
+) (vars map[string]WhenVar) {
+	// TODO: Iterate in a defined order when reporting errors
 	vars = make(map[string]WhenVar, len(opts[0].Vars))
 	varCounter := make(map[string]int, len(vars))
 	for _, opt := range opts {
@@ -543,9 +546,36 @@ func (c *Checker) checkCommonPatternVars(opts []*WhenPattern) (vars map[string]W
 		if count == len(opts) {
 			continue
 		}
-		// TODO: Report an error
 		err := klarerrs.Range(klarerrs.ErrUncommonWhenVars, vars[name].DeclRange)
 		err.Name = name
+		err.Label = "It was first declared here"
+		// Show the patterns that don't contain the variable
+		for i := 0; i < len(opts); i++ {
+			opt := opts[i]
+			if _, ok := opt.Vars[name]; ok {
+				continue // Declares it
+			}
+			// Combine consecutive incorrect patterns for a cleaner message
+			lastI := i
+			for j := i + 1; j < len(opts); j++ {
+				if _, ok := opts[j].Vars[name]; ok {
+					break
+				}
+				lastI = j
+				i++
+			}
+			err.AddHighlight(
+				textformat.CountCustom(
+					lastI-i+1, "", "This pattern doesn't", "These patterns don't",
+				)+" don't declare it",
+				ranges.Range{
+					// TODO: These indices may not be correct if options are nested
+					// in a single pattern, such as inside a string pattern
+					cs.Options[i][subjI].GetRange().Start,
+					cs.Options[lastI][subjI].GetRange().End,
+				},
+			)
+		}
 		c.fileError(err, opts[0].FileID())
 
 		// Set the result type to invalid
@@ -681,10 +711,15 @@ func (pc *patternChecker) checkListInner(list *ast.ListLiteral) {
 	var hint Type
 	switch {
 	case len(list.Items) == 0 && pc.subj.Kind() == KindList:
+		// Empty list pattern: inherit the type of the subject if it is a list
 		pc.pat.Type = pc.subj.Type
 		return
 	case len(list.Items) == 0:
-		pc.pat.Type = Untyped(KindList)
+		// Empty list, and the subject isn't a list (could be 'Any')
+		// TODO: The subject may be a union or optional that contains a list type.
+		// Inherit it. Also, a union may have more than 1 list type option, so we
+		// will have to create a union
+		pc.pat.Type = Untyped(KindList) // &List{AnyType}
 		return
 	case pc.subj.Kind() == KindList:
 		hint = As[*List](pc.subj.Type).Elem
@@ -739,6 +774,12 @@ func (pc *patternChecker) checkListInner(list *ast.ListLiteral) {
 		// Same as [Checker.checkListLiteral]
 		pc.inferCollection(e, &listType.Elem, item, hint, func(err *klarerrs.Error) {
 			if err.Code == klarerrs.ErrTypeMismatch {
+				if hint != nil {
+					err.AddHighlight(
+						"The subject has type "+quoteAka(pc.subj.Type),
+						pc.subj.Node.GetRange(),
+					)
+				}
 				return
 			}
 			err.SetParam("kind", "list")
