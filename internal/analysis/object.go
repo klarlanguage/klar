@@ -20,7 +20,7 @@ type Object struct {
 	Type    ObjectKind   // Type of the object
 	Order   uint32       // Order in which the object was declared in the module/block
 	Flags   Flag         // Flags applied to the object
-	attrs   *Attributes
+	Attrs   *Attributes
 	info    *DeclarationInfo
 }
 

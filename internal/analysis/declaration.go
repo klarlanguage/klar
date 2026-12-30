@@ -50,7 +50,7 @@ func (c *Checker) declareWithInfo(obj *Object, ctx *Context,
 	}
 	// Parse the attributes if any (top-level only)
 	if attrs != nil {
-		obj.attrs = c.parseAttributes(
+		obj.Attrs = c.parseAttributes(
 			attrs, attrTargetKindOf(obj.info.node, obj.Public), obj.Range, obj.File,
 		)
 		*attrs = (*attrs)[:0]

@@ -54,7 +54,7 @@ func (c *Checker) checkStructDecl(o *Object, node *ast.StructDeclaration) {
 		for _, id := range fnode.Names {
 			f := NewObject(id.Name, o.File, fnode.Range, o.Module, nil)
 			NewVariable(f, StructFieldVar, typ)
-			f.attrs = attrs
+			f.Attrs = attrs
 			if fnode.Readonly {
 				f.Flags |= ReadonlyStructField
 			}

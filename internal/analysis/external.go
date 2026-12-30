@@ -11,7 +11,7 @@ func (c *Checker) checkFunctionImpls(ov *Overload, stmt *ast.FunctionDeclaration
 	if !c.Options.EnforceTargetSupport {
 		return
 	}
-	isExternal := ov.attrs != nil && len(ov.attrs.External) > 0
+	isExternal := ov.Attrs != nil && len(ov.Attrs.External) > 0
 	hasBody := stmt.Body != nil || stmt.Expression != nil
 	switch {
 	case !isExternal && !hasBody:
@@ -31,7 +31,7 @@ func (c *Checker) checkFunctionImpls(ov *Overload, stmt *ast.FunctionDeclaration
 		// External with no body. Check that the function has an implementation
 		// on all possible targets
 		definedImpls := make(map[target.Target]struct{})
-		for _, ext := range ov.attrs.External {
+		for _, ext := range ov.Attrs.External {
 			_ = ext
 		}
 		_ = definedImpls
@@ -46,7 +46,7 @@ func (c *Checker) checkFunctionImpls(ov *Overload, stmt *ast.FunctionDeclaration
 func (c *Checker) validateJSNames(items []*Object) {
 	for _, obj := range items {
 		// @name attribute already checked
-		if !obj.Public || (obj.attrs != nil && obj.attrs.Name[target.JavaScript] != "") {
+		if !obj.Public || (obj.Attrs != nil && obj.Attrs.Name[target.JavaScript] != "") {
 			continue
 		}
 		if _, ok := jsir.JSKeywords[obj.Name]; ok {

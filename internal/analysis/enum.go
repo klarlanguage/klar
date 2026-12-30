@@ -123,7 +123,7 @@ func (c *Checker) checkEnumDecl(o *Object, node *ast.EnumDeclaration) {
 		e.Items = append(e.Items, ei)
 		e.itemMap[ei.Name] = ei // Duplicates are checked during parsing
 		ei.Object.Type = ei
-		ei.Object.attrs = c.parseAttributes(
+		ei.Object.Attrs = c.parseAttributes(
 			entry.Attributes, attrTargetKindOf(entry, true), entry.Range, o.File,
 		)
 
