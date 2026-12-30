@@ -1,8 +1,8 @@
 package glas
 
 import (
-	"github.com/klarlanguage/klar/cmd/glas/internal/add"
-	"github.com/klarlanguage/klar/cmd/glas/internal/docs"
+	"github.com/klarlanguage/klar/cmd/glas/add"
+	"github.com/klarlanguage/klar/cmd/glas/docs"
 	"github.com/klarlanguage/klar/internal/command"
 )
 

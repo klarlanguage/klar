@@ -234,8 +234,8 @@ Klar's project structure is based on Go's, with packages internal to the compile
 Below are some packages you're likely to work on when working on the compiler. Some of the listed folders may have an additional readme for more specific explanations of the architectures.
 
 - [`cmd/klar`](./cmd/klar), [`cmd/glas`](./cmd/glas) - Entry points for the Klar and Glas CLIs
-    - [`cmd/klar/internal/klarcmd`](./cmd/klar/internal/klarcmd), [`cmd/glas/internal/glascmd`](<>) - Contain the list of CLI commands
-    - `cmd/{klar,glas}/internal/[command]` - Entry points for individual commands, such as `klar build` located in [`cmd/klar/internal/klarcmd/build`](./cmd/klar/internal/klarcmd/build). Each package also contains descriptions for each command, and flags for the commands.
+    - [`cmd/klar/klarcmd`](./cmd/klar/klarcmd), [`cmd/glas/glascmd`](<>) - Contain the list of CLI commands
+    - `cmd/{klar,glas}/internal/[command]` - Entry points for individual commands, such as `klar build` located in [`cmd/klar/klarcmd/build`](./cmd/klar/klarcmd/build). Each package also contains descriptions for each command, and flags for the commands.
 - [`internal/lexer`](./internal/lexer) - Implementation of the Klar lexer, which reads tokens from a file stream.
 - [`internal/parser`](./internal/parser) - The Klar parser, which converts a list of tokens to an abstract syntax tree (AST), validating the language's syntax and reporting syntax errors.
 - [`internal/analysis`](./internal/analysis) - The Klar type checker, which creates type information from the ASTs of a module. Correct usage of syntax and types are checked, and errors are reported.

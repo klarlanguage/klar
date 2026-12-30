@@ -21,7 +21,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/klarlanguage/klar/cmd/klar/internal/clean"
+	"github.com/klarlanguage/klar/cmd/klar/clean"
 	"github.com/klarlanguage/klar/internal/cli"
 	"github.com/klarlanguage/klar/internal/cli/ansi"
 	"github.com/klarlanguage/klar/internal/module"

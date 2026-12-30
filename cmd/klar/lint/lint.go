@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	buildcmd "github.com/klarlanguage/klar/cmd/klar/internal/build"
+	buildcmd "github.com/klarlanguage/klar/cmd/klar/build"
 	"github.com/klarlanguage/klar/internal/build"
 	"github.com/klarlanguage/klar/internal/cli"
 	"github.com/klarlanguage/klar/internal/config/klarlint"

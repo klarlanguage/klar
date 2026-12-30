@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/klarlanguage/klar/cmd/glas/internal/monorepo"
-	"github.com/klarlanguage/klar/cmd/glas/internal/spinner"
+	"github.com/klarlanguage/klar/cmd/glas/monorepo"
+	"github.com/klarlanguage/klar/cmd/glas/spinner"
 	"github.com/klarlanguage/klar/internal/cli"
 	"github.com/klarlanguage/klar/internal/cli/ansi"
 	"github.com/klarlanguage/klar/internal/cli/prompt"

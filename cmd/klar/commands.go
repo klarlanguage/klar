@@ -1,18 +1,18 @@
 package main
 
 import (
-	"github.com/klarlanguage/klar/cmd/klar/internal/build"
-	"github.com/klarlanguage/klar/cmd/klar/internal/clean"
-	"github.com/klarlanguage/klar/cmd/klar/internal/format"
-	"github.com/klarlanguage/klar/cmd/klar/internal/help"
-	"github.com/klarlanguage/klar/cmd/klar/internal/lint"
-	"github.com/klarlanguage/klar/cmd/klar/internal/lsp"
-	klarnew "github.com/klarlanguage/klar/cmd/klar/internal/new"
-	"github.com/klarlanguage/klar/cmd/klar/internal/repl"
-	"github.com/klarlanguage/klar/cmd/klar/internal/run"
-	"github.com/klarlanguage/klar/cmd/klar/internal/test"
-	"github.com/klarlanguage/klar/cmd/klar/internal/upgrade"
-	"github.com/klarlanguage/klar/cmd/klar/internal/zen"
+	"github.com/klarlanguage/klar/cmd/klar/build"
+	"github.com/klarlanguage/klar/cmd/klar/clean"
+	"github.com/klarlanguage/klar/cmd/klar/format"
+	"github.com/klarlanguage/klar/cmd/klar/help"
+	"github.com/klarlanguage/klar/cmd/klar/lint"
+	"github.com/klarlanguage/klar/cmd/klar/lsp"
+	klarnew "github.com/klarlanguage/klar/cmd/klar/new"
+	"github.com/klarlanguage/klar/cmd/klar/repl"
+	"github.com/klarlanguage/klar/cmd/klar/run"
+	"github.com/klarlanguage/klar/cmd/klar/test"
+	"github.com/klarlanguage/klar/cmd/klar/upgrade"
+	"github.com/klarlanguage/klar/cmd/klar/zen"
 	"github.com/klarlanguage/klar/internal/command"
 )
 
