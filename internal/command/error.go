@@ -51,7 +51,7 @@ func (c *Command) handleFlagError(err error) {
 				"Expected %s, but %s provided.\n\n%s",
 			strings.Join(err.Extra, " "),
 			textformat.Count(len(c.Flags.Pattern), "argument"),
-			textformat.FormatCountCustom(len(err.Extra), "none were", "1 was", "%d were"),
+			textformat.CountCustom(len(err.Extra), "none were", "1 was", "%d were"),
 			c.ArgUsage(),
 		)
 		forMoreHelp()

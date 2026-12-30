@@ -98,7 +98,7 @@ func Capitalize(word string) string {
 
 // If zero is empty, one is used.
 // If "%d" is present in any string, the first occurrence is substituted for n.
-func FormatCountCustom(n int, zero, one, more string) (s string) {
+func CountCustom(n int, zero, one, more string) (s string) {
 	// Replace %d if present. We're using this instead of fmt.Sprintf
 	// because if I can recall, it will error if we pass `n` with no
 	// format specifiers (extra).

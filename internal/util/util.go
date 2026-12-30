@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/klarlanguage/klar/internal/logger"
 	"github.com/klarlanguage/klar/internal/cli/ansi"
+	"github.com/klarlanguage/klar/internal/logger"
 	"golang.org/x/term"
 )
 
