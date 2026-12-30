@@ -65,5 +65,6 @@ See [../../samples/basic/all.klon](https://github.com/klarlanguage/klar/tree/mai
     - Unmarshall directly from a decoder (`json.UnmarshalerFrom`)
 - Functions that unmarshallers can use to expect a certain node type, or return a type error
 - Allow setting marshallers/unmarshallers for specific types, similar to `json.WithMarshalers` and `WithUnmarshalers`
+- Support `omitempty` and/or `omitzero` like JSON. Currently, the behaviour is enabled by default, but we should let types decide. Maybe keep the default behaviour, but disable it if the tag is present in any of its struct fields.
 
 ## Architecture

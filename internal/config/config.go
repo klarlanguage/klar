@@ -46,7 +46,7 @@ func WriteToFile[T any](path string, config T, ctx *klon.Context) (err error) {
 			err = closeErr
 		}
 	}()
-	return klon.MarshallWrite(config, KlonIndentSize, f)
+	return klon.MarshallWrite(config, f, KlonIndentSize)
 }
 
 // ResolveAndMerge checks for a config with the provided base name, configName, in the

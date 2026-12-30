@@ -215,7 +215,11 @@ func makeMapEncoder(rt reflect.Type, encodeKey, encodeValue encodeFunc) encodeFu
 		if printInline {
 			return e.write(" }")
 		}
-		return e.writeByte('\n') // After the last field
+		// Empty line only after a level 2 object
+		if e.indentLevel == 1 {
+			return e.writeByte('\n')
+		}
+		return nil
 	}
 }
 
@@ -247,7 +251,16 @@ func (e *encoder) makeStructEncoder(rt reflect.Type) encodeFunc {
 		}
 		e.indentLevel++
 		// TODO: Check if fields are being duplicated if [klonflags.KeyedEmbeddedFields] is on
-		for i, field := range fields.Flat {
+		var i int
+		for _, field := range fields.Flat {
+			// Follow the path to reach the value
+			fv := getFieldValue(rv, field)
+			// This package omits empty/zero fields by default, unlike JSON
+			// TODO: Empty (not zero) struct values are still printed. Fix
+			if !e.flags.Has(klonflags.PreserveEmptyFields) && isEmpty(fv) {
+				continue
+			}
+
 			// Newline or comma between entries
 			if !printInline && (i > 0 || e.indentLevel > 1) {
 				// Also write a newline before the first field, except at the top-level
@@ -258,21 +271,24 @@ func (e *encoder) makeStructEncoder(rt reflect.Type) encodeFunc {
 			if err != nil {
 				return err
 			}
-			// TODO: If the field's value was nil, separators would still be printed. Fix
-			if err := e.encodeField(rv, field); err != nil {
+			if err := e.encodeField(fv, field); err != nil {
 				return err
 			}
+			i++
 		}
 		e.indentLevel--
 		if printInline {
 			return e.write(" }")
 		}
-		return e.writeByte('\n') // After the last field
+		// Empty line only after a level 2 object
+		if e.indentLevel == 1 {
+			return e.writeByte('\n')
+		}
+		return nil
 	}
 }
 
-func (e *encoder) encodeField(structVal reflect.Value, f *structField) error {
-	// Follow the path to reach the value
+func getFieldValue(structVal reflect.Value, f *structField) reflect.Value {
 	fv := structVal
 	if len(f.Indices) == 0 {
 		fv = structVal.Field(f.Indices[0])
@@ -280,18 +296,17 @@ func (e *encoder) encodeField(structVal reflect.Value, f *structField) error {
 		for _, i := range f.Indices {
 			if fv.Kind() == reflect.Pointer {
 				if fv.IsNil() {
-					return nil
+					return fv
 				}
 				fv = fv.Elem()
 			}
 			fv = fv.Field(i)
 		}
 	}
-	// This package omits empty/zero fields by default, unlike JSON
-	if !e.flags.Has(klonflags.PreserveEmptyFields) && isEmpty(fv) {
-		return nil
-	}
+	return fv
+}
 
+func (e *encoder) encodeField(fv reflect.Value, f *structField) error {
 	escapedName := Quote([]byte(f.Name))
 	// If the value is an object, don't print a space after the colon
 	// before the newline
@@ -309,27 +324,26 @@ func (e *encoder) isPrintedMultiline(rv reflect.Value) bool {
 		return false
 	}
 	if rv.Kind() == reflect.Interface || rv.Kind() == reflect.Pointer {
-		rv = rv.Elem()
 		if rv.IsNil() {
 			return false
 		}
+		rv = rv.Elem()
 	}
 	switch rv.Kind() {
 	case reflect.Struct:
 		return rv.NumField() > 0
-	case reflect.Map:
+	case reflect.Map, reflect.Slice, reflect.Array:
 		return rv.Len() > 0
 	}
 	return false
 }
 
 func isEmpty(rv reflect.Value) bool {
-	if rv.IsZero() {
-		return true
-	}
 	switch rv.Kind() {
 	case reflect.Slice, reflect.Map, reflect.Array:
 		return rv.Len() == 0
+	case reflect.Pointer, reflect.Interface, reflect.Struct:
+		return rv.IsZero()
 	}
 	return false
 }
@@ -396,11 +410,20 @@ func makeSliceOrArrayEncoder(rt reflect.Type, encodeItem encodeFunc) encodeFunc 
 			}
 		})
 		// TODO: Detect cycles
-		printInline := e.indentSize <= 0
+		// Print inline if any item is a struct or map. The slice's item type may be an interface
+		printInline := e.indentSize <= 0 || elem.Kind() == reflect.Struct ||
+			elem.Kind() == reflect.Map
+		if !printInline && elem.Kind() == reflect.Pointer {
+			ptrElem := elem.Elem()
+			printInline = ptrElem.Kind() == reflect.Struct || ptrElem.Kind() == reflect.Map
+		}
+
 		if printInline {
 			if err := e.writeByte('['); err != nil {
 				return err
 			}
+			defer func(oldIndentSize int) { e.indentSize = oldIndentSize }(e.indentSize)
+			e.indentSize = 0
 		}
 		e.indentLevel++
 		for i := range rv.Len() {
@@ -424,7 +447,11 @@ func makeSliceOrArrayEncoder(rt reflect.Type, encodeItem encodeFunc) encodeFunc 
 		if printInline {
 			return e.writeByte(']')
 		}
-		return e.writeByte('\n') // After the last item
+		// Empty line only after a level 2 object
+		if e.indentLevel == 1 {
+			return e.writeByte('\n')
+		}
+		return nil
 	}
 }
 

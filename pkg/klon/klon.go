@@ -119,7 +119,7 @@ func Marshall(v any, indent int, f ...klonflags.Flags) ([]byte, error) {
 // The output doesn't end with a newline unless the [klonflags.InsertFinalNewline]
 // flag is provided.
 // If indent <= 0, objects and lists will be marshalled inline (using brackets)
-func MarshallWrite(v any, indent int, w io.Writer, f ...klonflags.Flags) error {
+func MarshallWrite(v any, w io.Writer, indent int, f ...klonflags.Flags) error {
 	return newStreamEncoder(w, indent, f...).encode(v)
 }
 
