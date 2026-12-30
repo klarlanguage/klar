@@ -90,11 +90,13 @@ func Parser.parseValue() -> Result<Value, SyntaxError> {
         .number(num) -> {
             val := Int(num)
             when val {
+                // This is incorrect. The typechecker should report an error
                 Error -> return SyntaxError.invalidNumber(val)
                 _ -> return IntValue(val)
             }
         }
-        .string(str...) -> return StringValue(str...),
+        // The StringValue initializer is also incorrect
+        .string(str...) -> return StringValue(str),
         .boolean(value) -> return BoolValue(value),
         _ -> return SyntaxError.expected("a value", got: token)
     }
