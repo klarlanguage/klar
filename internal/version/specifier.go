@@ -77,7 +77,9 @@ func (s Specifier) MinVersion() Version {
 	case *modifierComponent:
 		return c.version
 	default:
-		panic(fmt.Sprintf("unhandled specComponent: %T", c))
+		// TODO: Uncomment once specifiers can be parsed
+		return Version{}
+		// panic(fmt.Sprintf("unhandled specComponent: %T", c))
 	}
 }
 

@@ -1,33 +1,40 @@
 package klardoc
 
-import "github.com/klarlanguage/klar/internal/ast"
+import (
+	"fmt"
 
-type ProjectKlarDocJSON struct {
+	"github.com/klarlanguage/klar/internal/target"
+	"github.com/klarlanguage/klar/internal/version"
+)
+
+// File represents a `klardoc.json` file at the root of a project or package.
+type File struct {
 	// From glas.pack
 	// ====
 
 	// The name of the root package. Can be empty
 	Name string `json:"name,omitempty"`
-	// The version of the project. Can be empty
-	Version string `json:"version,omitempty"`
+	// The version of the project. Can be nil
+	Version *version.Version `json:"version,omitempty"`
 	// The description of the project. Can be empty
 	Description string `json:"description,omitempty"`
 
 	// The subpackages in the project, in the 'pkg' folder
 	Packages []*Package `json:"packages,omitempty"`
-	// The commands in the project, in the 'cmd' folder
-	Commands []*Module `json:"modules,omitempty"`
-	*Package           // Top-level package, in the 'src' folder
+	*Package            // Top-level package, in the 'src' folder
+	// Modules in the 'shared' folder of the project. The 'shared'
+	// folder itself may be a module.
+	Shared []*Module `json:"shared,omitempty"`
 }
 
 type Package struct {
 	// The name of the root package.
 	Name string `json:"name"`
-	// The version of the project.
-	Version string `json:"version"`
-	// The description of the project.
+	// The version of the package.
+	Version version.Version `json:"version"`
+	// The description of the package.
 	Description string `json:"description"`
-	// All modules in the package. Includes modules in the 'src' and 'shared' folders.
+	// All modules in the package, including ones in the 'src' and 'cmd' folders.
 	Modules []*Module `json:"modules,omitempty"`
 }
 
@@ -36,30 +43,62 @@ type Module struct {
 	ImportPath string `json:"importPath"`
 	// Path to the module on the filesystem. Relative to the package root
 	SourcePath string `json:"sourcePath"`
+	// Basenames of all Klar files in the module, including those without declarations
+	Files []string `json:"files"`
 	// Module-level documentation comment (///)
 	Doc string `json:"doc"`
 	// The objects declared in the module
 	Declarations []*Declaration `json:"declarations"`
-	// Basenames of all Klar files in the module, including those without declarations
-	Files []string `json:"files"`
 }
+
+// Declaration Info
+// ========
 
 type Declaration struct {
 	Name string `json:"name"`
 	// Line and column position of the declaration in the source file
-	Location Location `json:"location"`
+	Location Location        `json:"location"`
+	Kind     DeclarationKind `json:"type"`
+	Public   bool            `json:"public"` // Whether the object was exported
 	DeclarationData
-	Type DeclarationType `json:"type"`
-	// Whether the object was exported
-	Public bool `json:"public"`
-	// Documentation comment for the declaration
-	Doc string `json:"doc"`
+	Doc        string      `json:"doc"` // Documentation comment for the declaration
+	Attributes *Attributes `json:"attributes,omitempty"`
 }
 
-type DeclarationType uint8
+type Location struct {
+	File     uint      `json:"file"` // Index in [Module.Files]
+	Position [2]uint32 `json:"position"`
+}
+
+type Attributes struct {
+	Deprecated Deprecation      `json:"deprecated,omitzero"`
+	Target     target.Target    `json:"target,omitzero"`
+	Added      *version.Version `json:"added,omitzero"`
+	External   *struct {
+		// Targets the object is externally implemented on
+		Targets []target.Target `json:"targets"`
+	} `json:"external,omitzero"`
+	Name map[target.Target]string `json:"name,omitempty"`
+}
+
+type Deprecation struct {
+	// Same as [analysis.Deprecation]
+
+	Reason string          `json:"reason,omitzero"`
+	Since  version.Version `json:"since,omitzero"`
+	Use    string          `json:"use,omitzero"` // What users should use instead
+	// Specific targets this is deprecated on. If not specified, the
+	// deprecation applies to all targets.
+	On *[]target.Target `json:"on,omitempty"`
+}
+
+// Declaration kinds
+// ===========
+
+type DeclarationKind uint8
 
 const (
-	KindVariable DeclarationType = iota
+	KindVariable DeclarationKind = iota
 	KindConstant
 	KindFunction
 	KindFunctionAlias
@@ -70,30 +109,177 @@ const (
 	KindTag
 )
 
-type Location struct {
-	FilePath string    `json:"filePath"`
-	Position [2]uint32 `json:"position"`
+func (kind DeclarationKind) String() string {
+	return map[DeclarationKind]string{
+		KindVariable:      "variable",
+		KindConstant:      "constant",
+		KindFunction:      "function",
+		KindFunctionAlias: "functionAlias",
+		KindStruct:        "struct",
+		KindTypeAlias:     "typeAlias",
+		KindEnum:          "enum",
+		KindInterface:     "interface",
+		KindTag:           "tag",
+	}[kind]
+}
+
+func (kind *DeclarationKind) UnmarshalText(b []byte) error {
+	kindMap := map[string]DeclarationKind{
+		"variable":      KindVariable,
+		"constant":      KindConstant,
+		"function":      KindFunction,
+		"functionAlias": KindFunctionAlias,
+		"struct":        KindStruct,
+		"typeAlias":     KindTypeAlias,
+		"enum":          KindEnum,
+		"interface":     KindInterface,
+		"tag":           KindTag,
+	}
+	var ok bool
+	if *kind, ok = kindMap[string(b)]; ok {
+		return nil
+	}
+	return fmt.Errorf("invalid DeclarationKind: %q", b)
+}
+
+func (kind DeclarationKind) MarshalText() ([]byte, error) {
+	return []byte(kind.String()), nil
 }
 
 type DeclarationData interface {
 	decl()
 }
 
-type TagDeclaration struct {
-	Implements *[]string `json:"implements"`
-}
-
-// Used for variables and constants
 type VariableDeclaration struct {
 	// Explicit or inferred type of the variable/constant
-	Type ast.Type `json:"type"`
+	Type Type `json:"type,omitzero"`
 	// Formatted value of the variable/constant
-	Value string `json:"value"`
+	Value Value `json:"value"`
 }
 
-type StructDeclaration struct{}
+type ConstantDeclaration VariableDeclaration
 
-type StructField struct{}
+type FunctionDeclaration struct {
+	Parameters []*FunctionParameter `json:"parameters"`
+	Returns    Type                 `json:"returns"`
+}
 
-func (*TagDeclaration) decl()      {}
-func (*VariableDeclaration) decl() {}
+type FunctionParameter struct {
+	// A label and variable name may be separated by a space.
+	Name    string `json:"name"`
+	Type    Type   `json:"type"` // Variadic type allowed
+	Default *Value `json:"default,omitzero"`
+	Doc     string `json:"doc,omitempty"`
+}
+
+type FunctionAliasDeclaration struct {
+	Target Symbol `json:"target"`
+}
+
+type StructDeclaration struct {
+	// Struct types the struct inherits
+	Inherits *[]Symbol `json:"inherits,omitempty"`
+	// Interface types the struct publicly implements
+	Implements *[]Symbol      `json:"implements,omitempty"`
+	Fields     []*StructField `json:"fields"`
+	Methods    []*Method      `json:"methods,omitempty"`
+}
+
+type StructField struct {
+	Name string `json:"name"` // If Name begins with '_', the field isn't public
+	// Line and column position of the declaration in the source file
+	Location   Location    `json:"location"`
+	Readonly   bool        `json:"readonly,omitzero"`
+	Doc        string      `json:"doc,omitempty"` // Documentation comment for the declaration
+	Attributes *Attributes `json:"attributes,omitempty"`
+	Type       Type        `json:"type"`
+	Default    *Value      `json:"default,omitempty"`
+}
+
+type Method struct {
+	Name string `json:"name"`
+	// Line and column position of the declaration in the source file
+	Location   Location    `json:"location"`
+	Public     bool        `json:"public"`        // Whether the object was exported
+	Doc        string      `json:"doc,omitempty"` // Documentation comment for the declaration
+	Attributes *Attributes `json:"attributes,omitempty"`
+	FunctionDeclaration
+}
+
+type TypeAliasDeclaration struct {
+	Type Type `json:"type"`
+}
+
+type EnumDeclaration struct {
+	Items []*EnumItem `json:"items"`
+}
+
+type EnumItem struct {
+	Name   string              `json:"name"`
+	Doc    string              `json:"doc,omitzero"`
+	Params []EnumItemParameter `json:"params,omitempty"`
+}
+
+type EnumItemParameter struct {
+	Name string `json:"name,omitempty"`
+	Type Type   `json:"type"`
+	Doc  string `json:"doc,omitzero"`
+}
+
+type InterfaceDeclaration struct {
+	// Struct types the struct inherits
+	Inherits *[]Symbol `json:"inherits,omitempty"`
+	// Interface types the struct publicly implements
+	Implements *[]Symbol       `json:"implements,omitempty"`
+	Fields     []InterfaceItem `json:"fields"`
+}
+
+// Implemented by [*InterfaceField] and [*Method]
+type InterfaceItem interface {
+	intfItem()
+}
+
+func (*InterfaceField) intfItem() {}
+func (*Method) intfItem()         {}
+
+type InterfaceField struct {
+	Name string `json:"name"` // If Name begins with '_', the field isn't public
+	// Line and column position of the declaration in the source file
+	Location   Location    `json:"location"`
+	Doc        string      `json:"doc,omitempty"` // Documentation comment for the declaration
+	Attributes *Attributes `json:"attributes,omitempty"`
+	Default    *Value      `json:"default,omitempty"`
+}
+
+type TagDeclaration struct {
+	Implements *[]Symbol `json:"implements"`
+}
+
+func (*VariableDeclaration) decl()      {}
+func (*ConstantDeclaration) decl()      {}
+func (*FunctionDeclaration) decl()      {}
+func (*FunctionAliasDeclaration) decl() {}
+func (*StructDeclaration) decl()        {}
+func (TypeAliasDeclaration) decl()      {}
+func (*InterfaceDeclaration) decl()     {}
+func (TagDeclaration) decl()            {}
+
+// Other Info
+// =======
+
+// A Type represents a Klar type.
+type Type struct {
+	Type string `json:"type"` // Formatted Klar syntax
+	// Links (values) to symbols (keys) used in Type. Values are symbol references.
+	References map[string]string `json:"references,omitempty"`
+}
+
+// A Value represents a Klar expression.
+type Value struct {
+	Expression string `json:"expression"` // Formatted Klar syntax
+	// Links (values) to symbols (keys) used in Expression.
+	References map[string]Symbol `json:"references,omitempty"`
+}
+
+// Symbol represents a symbol reference.
+type Symbol string

@@ -61,6 +61,7 @@ func (t *Target) UnmarshalText(text []byte) error {
 	}
 	return fmt.Errorf("Unknown target '%s'", s)
 }
+func (t Target) MarshalText() ([]byte, error) { return []byte(t.String()), nil }
 
 // IsJavaScript returns true if the target is a JavaScript environment.
 func (t Target) IsJavaScript() bool {

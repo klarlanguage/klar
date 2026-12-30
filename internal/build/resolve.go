@@ -304,6 +304,8 @@ func (ld *Loader) loadModulesInDir(
 		&parentKlarBuild, module.BuildFile, dir, ld.parseKlarBuild,
 	)
 	if err != nil {
+		// TODO: The error from ResolveAndMerge should be wrapped. Also
+		// do it for all other calls of it.
 		return klarFiles, err
 	}
 	if kb != nil {
@@ -425,6 +427,12 @@ func (ld *Loader) loadSrcModules(
 	items, err := ld.FS.ReadDir(dir)
 	if err != nil {
 		return klarFiles, &FilesystemError{"read", dir, err}
+	}
+	// A klar.build config can be directly inside the src/ folder
+	if _, _, err = config.ResolveAndMerge(
+		&parentKlarBuild, module.BuildFile, dir, ld.parseKlarBuild,
+	); err != nil {
+		return klarFiles, err
 	}
 	for _, d := range items {
 		name := d.Name()

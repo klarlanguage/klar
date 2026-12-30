@@ -16,6 +16,14 @@ func Parse(s string) (Version, error) {
 	return v, err
 }
 
+func MustParse(s string) Version {
+	v, err := Parse(s)
+	if err != nil {
+		panic(fmt.Sprintf("MustParse(%q): %v", s, err))
+	}
+	return v
+}
+
 // parse parses a version literal. The length of the parsed version is
 // returned. If full is true, an error is returned if there are trailing
 // characters after the version.

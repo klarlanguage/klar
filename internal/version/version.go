@@ -64,13 +64,11 @@ var BuildMap = map[string]Build{
 var _ encoding.TextUnmarshaler = (*Version)(nil)
 
 func (v *Version) UnmarshalText(text []byte) (err error) {
-	v2, err := Parse(string(text))
-	if err != nil {
-		return err
-	}
-	*v = v2
-	return nil
+	*v, err = Parse(string(text))
+	return err
 }
+
+func (v Version) MarshalText() ([]byte, error) { return []byte(v.String()), nil }
 
 func (v Version) String() string {
 	var b strings.Builder
