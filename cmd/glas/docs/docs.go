@@ -1,12 +1,25 @@
 package docs
 
 import (
+	"encoding/json/v2"
+	"fmt"
+	"os"
+	"path/filepath"
+
 	"github.com/klarlanguage/klar/internal/cli"
 	"github.com/klarlanguage/klar/internal/cli/ansi"
+	"github.com/klarlanguage/klar/internal/klardoc"
+	"github.com/klarlanguage/klar/internal/module"
 	"github.com/klarlanguage/klar/pkg/argparse"
 )
 
 func Run(p *argparse.Parser) {
+	var (
+		showWebDocs = p.Flag("web").Bool()
+		jsonDocs    = p.Flag("json").Bool()
+		generate    = p.Flag("generate").Bool()
+		modPath     = p.ArgByName("module")
+	)
 	// Check for incompatible flag combinations
 	if p.Flag("web").Bool() {
 		for _, flag := range [...]string{"generate", "json", "names"} {
@@ -20,9 +33,72 @@ func Run(p *argparse.Parser) {
 		}
 	}
 
-	if p.Flag("web").Bool() {
+	// Generate project documentation before doing anything else. For the
+	// --search or --names flags, project documentation isn't needed; only
+	// the passed module needs to be compiled
+	var (
+		projPath string
+		f        *klardoc.File
+		err      error
+	)
+	needProjDocs := generate || jsonDocs ||
+		(!p.Flag("search").Set && !p.Flag("names").Bool())
+	if needProjDocs {
+		f, projPath, err = generateProjectDocs(modPath, p.Flag("private").Bool())
+		if err != nil {
+			cli.Failure("Failed to generate project docs:", err)
+		}
+	}
+
+	if generate {
+		klardocPath, err := writeKlarDocJSON(f, projPath)
+		if err != nil {
+			cli.FailureDetailf("Failed to write %q: ", err.Error(), klardocPath)
+		}
+		ansi.TagPrintfln("<g!>Wrote project docs to <c>%s</c>!</>", klardocPath)
+	}
+	if jsonDocs {
+		if err = json.MarshalWrite(os.Stdout, f, jsonFlags...); err != nil {
+			cli.Failure("Failed to generate docs:", err)
+		}
+	}
+
+	if showWebDocs {
 		startServer()
 	}
+}
+
+func generateProjectDocs(modPath string, includePrivateObjs bool) (
+	f *klardoc.File, projPath string, err error,
+) {
+	if modPath == "" {
+		if modPath, err = os.Getwd(); err != nil {
+			return nil, "", fmt.Errorf("couldn't get current directory: %w", err)
+		}
+	}
+	_, projPath = module.PackageRoot(modPath)
+	var genFlags klardoc.GenerateFlags
+	if includePrivateObjs {
+		genFlags |= klardoc.IncludePrivateDecls
+	}
+	f, err = GenerateProject(projPath, klardoc.KlarDocJSONFlags|genFlags)
+	return
+}
+
+var jsonFlags = []json.Options{json.Deterministic(true)}
+
+func writeKlarDocJSON(f *klardoc.File, projPath string) (klardocPath string, err error) {
+	klardocPath = filepath.Join(projPath, module.DocsFile)
+	file, err := os.Create(klardocPath)
+	if err != nil {
+		return klardocPath, err
+	}
+	defer func() {
+		if closeErr := file.Close(); closeErr != nil && err == nil {
+			err = closeErr
+		}
+	}()
+	return klardocPath, json.MarshalWrite(file, f, jsonFlags...)
 }
 
 var Flags = argparse.NewParser("[module]").

@@ -9,6 +9,7 @@ import (
 
 	"github.com/klarlanguage/klar/internal/analysis"
 	"github.com/klarlanguage/klar/internal/ast"
+	"github.com/klarlanguage/klar/internal/target"
 )
 
 type moduleGenerator struct {
@@ -33,7 +34,6 @@ func GenerateModule(
 	}
 	fileMap := mod.FileNameMap()
 	docMod := &Module{
-		ImportPath: mod.ImportPathString(),
 		SourcePath: srcPath,
 		Doc:        "",
 		Files:      make([]string, len(fileMap)),
@@ -79,7 +79,22 @@ func convertObjectAttributes(o *analysis.Object) *Attributes {
 	if o.Attrs == nil {
 		return nil
 	}
-	return &Attributes{}
+	a := &Attributes{
+		Deprecated: (*Deprecation)(o.Attrs.Deprecated),
+		Target:     o.Attrs.Target,
+		Added:      o.Attrs.Added,
+		Name:       o.Attrs.Name,
+	}
+	if len(o.Attrs.External) > 0 {
+		a.External = &ExternalAttribute{
+			Targets: make([]target.Target, 0, len(o.Attrs.External)),
+		}
+		// TODO: Implement once [analysis.External] is implemented
+		/* for _, ext := range o.Attrs.External {
+			a.External.Targets = append(a.External.Targets)
+		} */
+	}
+	return a
 }
 
 func (mg *moduleGenerator) generateDeclarationData(o *analysis.Object) (DeclarationKind, DeclarationData) {

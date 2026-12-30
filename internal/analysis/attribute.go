@@ -19,7 +19,7 @@ type Attributes struct {
 	Deprecated *Deprecation
 	External   []*External
 	Target     []target.Target
-	Added      version.Version
+	Added      *version.Version
 	Name       map[target.Target]string
 }
 

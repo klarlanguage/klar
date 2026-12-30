@@ -26,7 +26,7 @@ type ProjectCompiler struct {
 
 type Result struct {
 	Modules     []*Module        // Input modules only. In order
-	AllModules  map[*Input]*Deps // All modules compiled, including inputs
+	AllModules  map[*Input]*Deps // All modules compiled, including dependencies
 	DepModules  []*Module        // Excluding inputs. In order
 	Elapsed     time.Duration
 	Errors      []*klarerrs.Error
@@ -42,7 +42,9 @@ func (pc *ProjectCompiler) ResetState() {
 	pc.Compiler.ResetState()
 }
 
-// The returned [*Result] will never be nil, even if an error occurs.
+// The returned [*Result] will never be nil, even if an error occurs. An error
+// is only returned if a fatal error occurs; a failed build may still return
+// a nil error.
 func (pc *ProjectCompiler) Compile() (*Result, error) {
 	// Compile() may be called multiple times (such as by the LSP)
 	pc.ResetState()

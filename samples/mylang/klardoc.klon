@@ -1,0 +1,32 @@
+name: mylang
+version:'v1.0.0'
+description: A programming language written in Klar
+target:
+  - js
+
+modules:
+  - mylang:
+    -- sourcePath: src/mylang
+    -- files:
+      --- 'mylang.klar'
+    -- doc: ''
+    -- declarations:[{ name: parseString, location: { file: 0, position: [5, 43] }, type: variable, public: true, doc: '' }, { name: parseTokens, location: { file: 0, position: [9, 29] }, type: variable, public: true, doc: '' }]
+  - 'mylang.ast':
+    -- sourcePath: src/mylang/ast
+    -- files:
+      --- 'ast.klar'
+    -- doc: ''
+    -- declarations:[{ name: Program, location: { file: 0, position: [2, 2] }, type: variable, public: true, doc: '' }, { name: Command, location: { file: 0, position: [9, 2] }, type: variable, public: true, doc: '' }, { name: Comment, location: { file: 0, position: [16, 37] }, type: variable, public: true, doc: '' }, { name: Flag, location: { file: 0, position: [19, 2] }, type: variable, public: true, doc: '' }, { name: Value, location: { file: 0, position: [26, 19] }, type: variable, public: true, doc: '' }, { name: StringValue, location: { file: 0, position: [29, 2] }, type: variable, public: true, doc: '' }, { name: IntValue, location: { file: 0, position: [36, 43] }, type: variable, public: true, doc: '', attributes: {  } }, { name: BoolValue, location: { file: 0, position: [39, 52] }, type: variable, public: true, doc: '' }]
+  - 'mylang.lexer':
+    -- sourcePath: src/mylang/lexer
+    -- files:
+      --- 'lexer.klar'
+      --- 'tokenTypes.klar'
+    -- doc: ''
+    -- declarations:[{ name: Lexer, location: { file: 0, position: [6, 2] }, type: variable, public: true, doc: '' }, { name: Token, location: { file: 1, position: [2, 2] }, type: variable, public: true, doc: '' }, { name: String, location: { file: 1, position: [18, 2] }, type: variable, public: true, doc: '' }]
+  - 'mylang.parser':
+    -- sourcePath: src/mylang/parser
+    -- files:
+      --- 'parser.klar'
+    -- doc: ''
+    -- declarations:[{ name: Parser, location: { file: 0, position: [6, 2] }, type: variable, public: true, doc: '' }, { name: SyntaxError, location: { file: 0, position: [105, 2] }, type: variable, public: true, doc: '' }]

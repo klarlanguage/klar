@@ -1,6 +1,8 @@
 package klardoc
 
 import (
+	"sync"
+
 	"github.com/klarlanguage/klar/internal/analysis"
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/config/glaspack"
@@ -14,6 +16,8 @@ const (
 	// enabled when generating klardoc.json files.
 	UseForwardSlashes   GenerateFlags = 1 << iota
 	IncludePrivateDecls               // Include private declarations in documentation
+
+	KlarDocJSONFlags = UseForwardSlashes
 )
 
 type PackageToGenerate struct {
@@ -26,11 +30,18 @@ func GeneratePackage(p PackageToGenerate, files map[string]*ast.Program, flags G
 		Name:        p.Manifest.Name,
 		Description: p.Manifest.Description,
 		Version:     p.Manifest.Version,
-		Modules:     make([]*Module, len(p.Modules)),
+		Targets:     p.Manifest.Target,
+		Modules:     make(map[string]*Module, len(p.Modules)),
 	}
-	for i, mod := range p.Modules {
-		pkg.Modules[i] = GenerateModule(mod, p.Dir, files, flags)
+	var wg sync.WaitGroup
+	for _, mod := range p.Modules {
+		generatedMod := &Module{}
+		pkg.Modules[mod.ImportPathString()] = generatedMod
+		wg.Go(func() {
+			*generatedMod = *GenerateModule(mod, p.Dir, files, flags)
+		})
 	}
+	wg.Wait()
 	return pkg
 }
 
@@ -43,12 +54,15 @@ func GenerateProject(
 	f := &File{}
 
 	// Project info, if present
+	if len(pkgs) == 1 && pkgs[0].Dir == pkgs[0].ProjectDir {
+		projManifest = pkgs[0].Manifest
+	}
 	if projManifest != nil {
-		f.Name = projManifest.Name
+		/* f.Name = projManifest.Name
 		f.Description = projManifest.Description
 		if !projManifest.Version.IsZero() {
 			f.Version = &projManifest.Version
-		}
+		} */
 	}
 
 	// Packages

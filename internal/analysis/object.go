@@ -157,6 +157,17 @@ func (o *Object) Object() *Object { return o }
 // Instead of returning [ast.PublicDeclaration], the statement inside it is returned.
 func (o *Object) Node() ast.Statement { return o.info.node }
 
+// ObjectKind is one of the following:
+//
+//   - [*Variable]
+//   - [*ConstantDecl]
+//   - [*TypeName]
+//   - [*Function]
+//   - [*FunctionAlias]
+//   - [*Overload]
+//   - [*EnumItem]
+//   - [*Namespace]
+//   - [*InvalidObject]
 type ObjectKind interface {
 	Type
 	objKind()

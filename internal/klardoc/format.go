@@ -13,11 +13,11 @@ type File struct {
 	// ====
 
 	// The name of the root package. Can be empty
-	Name string `json:"name,omitempty"`
+	// Name string `json:"name,omitempty"`
 	// The version of the project. Can be nil
-	Version *version.Version `json:"version,omitempty"`
+	// Version *version.Version `json:"version,omitempty"`
 	// The description of the project. Can be empty
-	Description string `json:"description,omitempty"`
+	// Description string `json:"description,omitempty"`
 
 	// The subpackages in the project, in the 'pkg' folder
 	Packages []*Package `json:"packages,omitempty"`
@@ -34,13 +34,20 @@ type Package struct {
 	Version version.Version `json:"version"`
 	// The description of the package.
 	Description string `json:"description"`
+	// The targets the package supports.
+	Targets []target.Target `json:"target,omitzero"`
 	// All modules in the package, including ones in the 'src' and 'cmd' folders.
-	Modules []*Module `json:"modules,omitempty"`
+	// Keys are import paths.
+	Modules map[string]*Module `json:"modules,omitempty"`
+
+	// TODO: We may need to store URLs to the source code of dependency packages
+	// when they're linked to via symbols.
 }
 
 type Module struct {
 	// The import path of the module. The name of the module is the last part of this.
-	ImportPath string `json:"importPath"`
+	// ImportPath string `json:"importPath"`
+
 	// Path to the module on the filesystem. Relative to the package root
 	SourcePath string `json:"sourcePath"`
 	// Basenames of all Klar files in the module, including those without declarations
@@ -57,28 +64,25 @@ type Module struct {
 type Declaration struct {
 	Name string `json:"name"`
 	// Line and column position of the declaration in the source file
-	Location Location        `json:"location"`
-	Kind     DeclarationKind `json:"type"`
-	Public   bool            `json:"public"` // Whether the object was exported
-	DeclarationData
-	Doc        string      `json:"doc"` // Documentation comment for the declaration
-	Attributes *Attributes `json:"attributes,omitempty"`
+	Location        Location        `json:"location"`
+	Kind            DeclarationKind `json:"type"`
+	Public          bool            `json:"public"` // Whether the object was exported
+	DeclarationData `json:"data"`
+	Doc             string      `json:"doc"` // Documentation comment for the declaration
+	Attributes      *Attributes `json:"attributes,omitempty"`
 }
 
 type Location struct {
-	File     uint      `json:"file"` // Index in [Module.Files]
-	Position [2]uint32 `json:"position"`
+	File     uint      `json:"file"`     // Index in [Module.Files]
+	Position [2]uint32 `json:"position"` // Line and column position. 1-based
 }
 
 type Attributes struct {
-	Deprecated Deprecation      `json:"deprecated,omitzero"`
-	Target     target.Target    `json:"target,omitzero"`
-	Added      *version.Version `json:"added,omitzero"`
-	External   *struct {
-		// Targets the object is externally implemented on
-		Targets []target.Target `json:"targets"`
-	} `json:"external,omitzero"`
-	Name map[target.Target]string `json:"name,omitempty"`
+	Deprecated *Deprecation             `json:"deprecated,omitzero"`
+	Target     []target.Target          `json:"target,omitzero"`
+	Added      *version.Version         `json:"added,omitzero"`
+	External   *ExternalAttribute       `json:"external,omitzero"`
+	Name       map[target.Target]string `json:"name,omitzero"`
 }
 
 type Deprecation struct {
@@ -90,6 +94,11 @@ type Deprecation struct {
 	// Specific targets this is deprecated on. If not specified, the
 	// deprecation applies to all targets.
 	On *[]target.Target `json:"on,omitempty"`
+}
+
+type ExternalAttribute struct {
+	// Targets the object is externally implemented on
+	Targets []target.Target `json:"targets"`
 }
 
 // Declaration kinds

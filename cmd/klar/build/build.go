@@ -93,6 +93,7 @@ const (
 	SupportsWarningFlags                // --suppress-warnings and --warnings-as-errors
 )
 
+// err may be nil even if the build has errors.
 func RunBuild(
 	pc *build.ProjectCompiler, inputArgs []string, flags *CLIFlags,
 ) (res *build.Result, err error) {
@@ -184,8 +185,7 @@ func RunBuild(
 
 	// 4. Compile!
 	// TODO: error if --output is file and there are multiple inputs
-	res, err = pc.Compile()
-	return
+	return pc.Compile()
 }
 
 // HandleCriticalBuildError handles an error returned from [build.ProjectCompiler.Compile]

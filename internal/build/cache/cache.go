@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/klarlanguage/klar/internal/analysis"
 	"github.com/klarlanguage/klar/internal/ast"
 	"github.com/klarlanguage/klar/internal/cli"
 	"github.com/klarlanguage/klar/internal/klarerrs"
@@ -22,7 +23,7 @@ type Module struct {
 	Path       string                  // Directory path, or file if single-file
 	Programs   map[string]*ast.Program // Keys are file basenames (with extensions)
 	ModTimes   map[string]time.Time    // Same basenames as Programs
-	Checked    any                     /* *analysis.Module */ // Typechecked module
+	Checked    *analysis.Module        // Typechecked module
 	SingleFile bool
 }
 

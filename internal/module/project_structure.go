@@ -25,8 +25,11 @@ const sep = string(filepath.Separator)
 // Per Klar Project Structure Spec
 const (
 	ManifestFile = "glas.pack"
-	BuildFile    = "klar.build"
 	LockFile     = "glas.lock"
+	BuildFile    = "klar.build"
+	DocsFile     = "klardoc.json"
+	FormatFile   = "klar.format"
+	LintFile     = "klar.lint"
 
 	PkgDir       = "pkg"
 	LocalDataDir = ".klar"

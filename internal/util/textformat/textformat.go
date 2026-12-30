@@ -26,6 +26,7 @@ func Quote(s string) string {
 	}
 	switch {
 	case hasCtrl:
+		// TODO: Custom escaping
 		return fmt.Sprintf("%q", s)
 	case !hasSingleQuote:
 		return "'" + s + "'"

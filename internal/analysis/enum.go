@@ -42,7 +42,7 @@ var _ = [...]EnumParenter{&Enum{}, &EnumItem{}, &EnumRef{}, &EnumFunction{}}
 
 // Not a value.
 type EnumItem struct {
-	*Object  // Type is [*EnumItem]
+	*Object  // Type is this [*EnumItem]
 	Params   []Type
 	ParamMap map[string]int
 	Value    ConstValue

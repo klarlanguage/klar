@@ -61,12 +61,12 @@ Modules are defined by directories. Creating a directory inside a directory crea
 The module identifier is the name of the directory. A module identifier:
 
 - can contain any Unicode letter or digit or underscores (`_`)
-- cannot be a keyword (such as `import, func,` or `go`) or a modifier (`public, opaque`, etc.)
+- cannot be a keyword (such as `import, func,` or `go`)
 - cannot be a special project directory (such as `pkg`)
 - cannot begin with a digit
 - cannot be only a single underscore (`_`)
 
-Most valid Klar identifiers are valid module identifiers. If an identifier is not a valid Klar identifier, it is not a valid module identifier.
+All valid Klar identifiers are valid module identifiers. If a name is not a valid Klar identifier, it is not a valid module identifier.
 
 The top-level module may not be named `klar`.
 
@@ -91,5 +91,5 @@ Files included in a downloaded module: `glas.pack`, `glas.lock`, `klardoc.json`
 **Scripts:** .klar, .js, .ts, .wasm, .php  
 **Stylesheets:** .css, .scss, .sass, .less
 **Media:** .png, .jpeg, .jpg, .svg, .webp, .gif, .mp4, .mp3, .wav, .webm, .tiff  
-**Markup:** .xml, .json, .html, .klon, .txt, .csv, .tsv  
+**Markup:** .xml, .json, .yaml, .yml, .html, .klon, .txt, .csv, .tsv  
 **Fonts:** .ttf, .otf, .woff, .woff2

@@ -18,7 +18,6 @@ js:
     - esnext: true
 
 postBuild: @print Build complete!
-
 preBuild: [lint, generate, format]
 
 checker:
